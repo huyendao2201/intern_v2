@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Nhật ký thực tập')}"></head>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <h1>Nhật ký thực tập</h1>
+      </div>
+
+      <div th:if="${success}" class="alert alert-success">
+        <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+      </div>
+      <div th:if="${error}" class="alert alert-error">
+        <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+      </div>
+
+      <!-- Add Progress Form -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>Thêm nhật ký mới</h2>
+        </div>
+        <div class="card">
+          <form th:action="@{/student/progress}" method="post" enctype="multipart/form-data" class="form">
+            <div class="form-group">
+              <label for="week">Tuần thực tập <span class="required">*</span></label>
+              <input type="number" id="week" name="week" class="form-control" min="1" max="52" required>
+              <small class="form-text">Nhập số tuần thực tập (1-52)</small>
+            </div>
+
+            <div class="form-group">
+              <label for="progressDate">Ngày nhật ký <span class="required">*</span></label>
+              <input type="date" id="progressDate" name="progressDate" class="form-control" required>
+            </div>
+
+            <div class="form-group">
+              <label for="content">Nội dung nhật ký <span class="required">*</span></label>
+              <textarea id="content" name="content" class="form-control" rows="6" 
+                        placeholder="Mô tả công việc đã thực hiện trong tuần này..." required></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="file">File đính kèm (tùy chọn)</label>
+              <input type="file" id="file" name="file" class="form-control" 
+                     accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+              <small class="form-text">Chấp nhận: PDF, Word, hình ảnh (tối đa 10MB)</small>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">
+                <i class="fas fa-save"></i> Lưu nhật ký
+              </button>
+              <button type="reset" class="btn-secondary">
+                <i class="fas fa-redo"></i> Làm mới
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Progress List -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>Danh sách nhật ký</h2>
+        </div>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tuần</th>
+                <th>Ngày</th>
+                <th>Nội dung</th>
+                <th>File đính kèm</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:if="${#lists.isEmpty(progress)}">
+                <td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-light);">
+                  <i class="fas fa-inbox" style="font-size: 2rem; margin-bottom: 1rem; display: block; opacity: 0.5;"></i>
+                  Chưa có nhật ký nào. Hãy thêm nhật ký đầu tiên!
+                </td>
+              </tr>
+              <tr th:each="p : ${progress}">
+                <td th:text="${'Tuần ' + p.week}">Tuần 1</td>
+                <td th:text="${#temporals.format(p.progressDate, 'dd/MM/yyyy')}">01/01/2024</td>
+                <td>
+                  <div style="max-width: 300px;">
+                    <p th:text="${#strings.abbreviate(p.content, 100)}" style="margin: 0;">Nội dung nhật ký...</p>
+                  </div>
+                </td>
+                <td>
+                  <a th:if="${p.filePath != null}" 
+                     th:href="@{'/files/' + ${p.filePath}}" 
+                     target="_blank" 
+                     class="btn-sm btn-secondary">
+                    <i class="fas fa-download"></i> Tải xuống
+                  </a>
+                  <span th:if="${p.filePath == null}" style="color: var(--text-light);">-</span>
+                </td>
+                <td>
+                  <span class="badge badge-success" 
+                        th:if="${p.status == T(org.internshipmanagement.model.InternshipProgress.ProgressStatus).APPROVED}">
+                    Đã duyệt
+                  </span>
+                  <span class="badge badge-warning" 
+                        th:if="${p.status == T(org.internshipmanagement.model.InternshipProgress.ProgressStatus).PENDING}">
+                    Chờ duyệt
+                  </span>
+                  <span class="badge badge-danger" 
+                        th:if="${p.status == T(org.internshipmanagement.model.InternshipProgress.ProgressStatus).REJECTED}">
+                    Từ chối
+                  </span>
+                  <div th:if="${p.lecturerApproved != null || p.companyApproved != null}" 
+                       style="margin-top: 0.5rem; font-size: 0.85rem; color: var(--text-light);">
+                    <span th:if="${p.lecturerApproved}">
+                      <i class="fas fa-user-tie"></i> GV đã duyệt
+                    </span>
+                    <span th:if="${p.companyApproved}" style="margin-left: 0.5rem;">
+                      <i class="fas fa-building"></i> CTY đã duyệt
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  <button type="button" class="btn-sm btn-primary" 
+                          th:onclick="'showProgressDetail(' + ${p.id} + ')'">
+                    <i class="fas fa-eye"></i> Xem
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Progress Detail Modal -->
+  <div id="progressModal" class="modal" style="display: none;">
+    <div class="modal-content">
+      <span class="close" onclick="closeProgressModal()">&times;</span>
+      <h2>Chi tiết nhật ký</h2>
+      <div id="progressDetail" th:each="p : ${progress}" th:id="'progress-' + ${p.id}" style="display: none;">
+        <div class="info-grid">
+          <div class="info-item">
+            <strong>Tuần:</strong>
+            <p th:text="${'Tuần ' + p.week}"></p>
+          </div>
+          <div class="info-item">
+            <strong>Ngày:</strong>
+            <p th:text="${#temporals.format(p.progressDate, 'dd/MM/yyyy')}"></p>
+          </div>
+          <div class="info-item" style="grid-column: 1 / -1;">
+            <strong>Nội dung:</strong>
+            <p th:text="${p.content}" style="white-space: pre-wrap;"></p>
+          </div>
+          <div class="info-item" th:if="${p.filePath != null}">
+            <strong>File đính kèm:</strong>
+            <p>
+              <a th:href="@{'/files/' + ${p.filePath}}" target="_blank" class="btn-sm btn-secondary">
+                <i class="fas fa-download"></i> Tải xuống
+              </a>
+            </p>
+          </div>
+          <div class="info-item">
+            <strong>Trạng thái:</strong>
+            <p>
+              <span class="badge badge-success" 
+                    th:if="${p.status == T(org.internshipmanagement.model.InternshipProgress.ProgressStatus).APPROVED}">
+                Đã duyệt
+              </span>
+              <span class="badge badge-warning" 
+                    th:if="${p.status == T(org.internshipmanagement.model.InternshipProgress.ProgressStatus).PENDING}">
+                Chờ duyệt
+              </span>
+              <span class="badge badge-danger" 
+                    th:if="${p.status == T(org.internshipmanagement.model.InternshipProgress.ProgressStatus).REJECTED}">
+                Từ chối
+              </span>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function showProgressDetail(id) {
+      // Hide all progress details
+      document.querySelectorAll('[id^="progress-"]').forEach(el => el.style.display = 'none');
+      
+      // Show selected progress detail
+      const detail = document.getElementById('progress-' + id);
+      if (detail) {
+        detail.style.display = 'block';
+        document.getElementById('progressModal').style.display = 'block';
+      }
+    }
+
+    function closeProgressModal() {
+      document.getElementById('progressModal').style.display = 'none';
+    }
+
+    // Close modal when clicking outside
+    window.onclick = function(event) {
+      const modal = document.getElementById('progressModal');
+      if (event.target == modal) {
+        closeProgressModal();
+      }
+    }
+  </script>
+  <script th:src="@{/js/app.js}"></script>
+</body>
+</html>
+

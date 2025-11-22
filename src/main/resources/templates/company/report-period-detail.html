@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Chi tiết đợt báo cáo')}"></head>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <h1>Chi tiết đợt báo cáo</h1>
+        <a th:href="@{/company/report-periods}" class="btn-secondary">
+          <i class="fas fa-arrow-left"></i> Quay lại
+        </a>
+      </div>
+
+      <div th:if="${success}" class="alert alert-success">
+        <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+      </div>
+      <div th:if="${error}" class="alert alert-error">
+        <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+      </div>
+
+      <!-- Report Period Info -->
+      <div class="dashboard-section" th:if="${reportPeriod != null}">
+        <div class="section-header">
+          <h2>Thông tin đợt báo cáo</h2>
+        </div>
+        <div class="card">
+          <div class="info-grid">
+            <div class="info-item">
+              <strong>Đợt thực tập:</strong>
+              <p th:text="${reportPeriod.period != null and reportPeriod.period.name != null ? reportPeriod.period.name : 'N/A'}"></p>
+            </div>
+            <div class="info-item">
+              <strong>Tên đợt báo cáo:</strong>
+              <p th:text="${reportPeriod.name != null ? reportPeriod.name : 'N/A'}"></p>
+            </div>
+            <div class="info-item">
+              <strong>Số thứ tự:</strong>
+              <p th:text="${reportPeriod.sequenceNumber != null ? ('Đợt ' + reportPeriod.sequenceNumber) : 'N/A'}"></p>
+            </div>
+            <div class="info-item">
+              <strong>Loại báo cáo:</strong>
+              <p>
+                <span class="badge badge-info" th:if="${reportPeriod.reportType != null and reportPeriod.reportType.name() == 'WEEKLY'}">
+                  Báo cáo tuần
+                </span>
+                <span class="badge badge-primary" th:if="${reportPeriod.reportType != null and reportPeriod.reportType.name() == 'FINAL'}">
+                  Báo cáo cuối kỳ
+                </span>
+                <span class="badge badge-secondary" th:if="${reportPeriod.reportType != null and reportPeriod.reportType.name() == 'CONFIRMATION_LETTER'}">
+                  Giấy xác nhận
+                </span>
+              </p>
+            </div>
+            <div class="info-item">
+              <strong>Thời gian nộp:</strong>
+              <p th:if="${reportPeriod.submissionStart != null and reportPeriod.submissionEnd != null}"
+                 th:text="${#temporals.format(reportPeriod.submissionStart, 'dd/MM/yyyy') + ' - ' + #temporals.format(reportPeriod.submissionEnd, 'dd/MM/yyyy')}">
+                01/01/2024 - 31/01/2024
+              </p>
+              <p th:if="${reportPeriod.submissionStart == null or reportPeriod.submissionEnd == null}">N/A</p>
+            </div>
+            <div class="info-item">
+              <strong>Trạng thái:</strong>
+              <p>
+                <span class="badge badge-success" th:if="${reportPeriod.active != null and reportPeriod.active == true}">Đang hoạt động</span>
+                <span class="badge badge-danger" th:if="${reportPeriod.active != null and reportPeriod.active == false}">Đã tắt</span>
+              </p>
+            </div>
+            <div class="info-item" th:if="${reportPeriod.description != null}" style="grid-column: 1 / -1;">
+              <strong>Mô tả:</strong>
+              <p th:text="${reportPeriod.description}" style="white-space: pre-wrap;"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reports List -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>Danh sách báo cáo đã nộp</h2>
+          <span class="badge badge-info" th:text="'Tổng: ' + ${#lists.size(reports)} + ' báo cáo'"></span>
+        </div>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>STT</th>
+                <th>Sinh viên</th>
+                <th>Mã SV</th>
+                <th>Tiêu đề</th>
+                <th>Loại báo cáo</th>
+                <th>File</th>
+                <th>Ngày nộp</th>
+                <th>Trạng thái</th>
+                <th>Điểm DN</th>
+                <th>Điểm GV</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:if="${#lists.isEmpty(reports)}">
+                <td colspan="11" style="text-align: center; padding: 2rem; color: var(--text-light);">
+                  Chưa có báo cáo nào được nộp cho đợt này
+                </td>
+              </tr>
+              <tr th:each="report, iterStat : ${reports}" th:if="${report != null}">
+                <td th:text="${iterStat.count}">1</td>
+                <td>
+                  <span th:if="${report.student != null and report.student.user != null}"
+                        th:text="${report.student.user.fullName != null ? report.student.user.fullName : 'N/A'}">
+                    Tên sinh viên
+                  </span>
+                  <span th:if="${report.student == null or report.student.user == null}">N/A</span>
+                </td>
+                <td>
+                  <span th:if="${report.student != null}"
+                        th:text="${report.student.studentCode != null ? report.student.studentCode : 'N/A'}">
+                    Mã SV
+                  </span>
+                  <span th:if="${report.student == null}">N/A</span>
+                </td>
+                <td>
+                  <div style="max-width: 200px;">
+                    <p th:text="${report.title != null ? report.title : 'N/A'}" 
+                       style="margin: 0; font-weight: 500;">Tiêu đề</p>
+                  </div>
+                </td>
+                <td>
+                  <span class="badge badge-info" th:if="${report.reportType != null and report.reportType.name() == 'WEEKLY'}">
+                    Báo cáo tuần
+                  </span>
+                  <span class="badge badge-primary" th:if="${report.reportType != null and report.reportType.name() == 'FINAL'}">
+                    Báo cáo cuối kỳ
+                  </span>
+                  <span class="badge badge-secondary" th:if="${report.reportType != null and report.reportType.name() == 'CONFIRMATION_LETTER'}">
+                    Giấy xác nhận
+                  </span>
+                </td>
+                <td>
+                  <div th:if="${report.filePath != null}" style="display: flex; flex-direction: column; gap: 0.25rem;">
+                    <span th:text="${report.fileName != null ? report.fileName : 'file'}" 
+                          style="font-size: 0.9rem; color: var(--text-dark); word-break: break-word;">
+                      filename.pdf
+                    </span>
+                    <a th:href="@{'/files/' + ${report.filePath}}" 
+                       target="_blank" 
+                       class="btn-sm btn-secondary"
+                       style="width: fit-content;">
+                      <i class="fas fa-download"></i> Tải xuống
+                    </a>
+                  </div>
+                  <span th:if="${report.filePath == null}" style="color: var(--text-light);">-</span>
+                </td>
+                <td th:text="${report.createdAt != null ? #temporals.format(report.createdAt, 'dd/MM/yyyy HH:mm') : 'N/A'}">
+                  01/01/2024 10:00
+                </td>
+                <td>
+                  <span class="badge badge-success" 
+                        th:if="${report.status != null and report.status.name() == 'APPROVED'}">
+                    Đã duyệt
+                  </span>
+                  <span class="badge badge-warning" 
+                        th:if="${report.status != null and report.status.name() == 'SUBMITTED'}">
+                    Đã nộp
+                  </span>
+                  <span class="badge badge-info" 
+                        th:if="${report.status != null and report.status.name() == 'REVIEWED'}">
+                    Đang xem xét
+                  </span>
+                  <span class="badge badge-danger" 
+                        th:if="${report.status != null and report.status.name() == 'REJECTED'}">
+                    Từ chối
+                  </span>
+                  <span th:if="${report.status == null}">N/A</span>
+                </td>
+                <td>
+                  <span th:if="${report.companyScore != null}" 
+                        th:text="${report.companyScore}" 
+                        style="font-weight: bold; color: var(--primary-color);">
+                    -
+                  </span>
+                  <span th:if="${report.companyScore == null}" style="color: var(--text-light);">-</span>
+                </td>
+                <td>
+                  <span th:if="${report.lecturerScore != null}" 
+                        th:text="${report.lecturerScore}" 
+                        style="font-weight: bold; color: var(--success);">
+                    -
+                  </span>
+                  <span th:if="${report.lecturerScore == null}" style="color: var(--text-light);">-</span>
+                </td>
+                <td>
+                  <button type="button" 
+                          class="btn-sm btn-primary" 
+                          th:onclick="'openScoreModal(' + ${report.id} + ', ' + ${report.companyScore != null ? report.companyScore : 0} + ')'"
+                          style="white-space: nowrap;">
+                    <i class="fas fa-star"></i> 
+                    <span th:text="${report.companyScore != null ? 'Chấm lại' : 'Chấm điểm'}">Chấm điểm</span>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal chấm điểm -->
+  <div id="scoreModal" class="modal" style="display: none;">
+    <div class="modal-content" style="max-width: 500px;">
+      <span class="close" onclick="closeScoreModal()">&times;</span>
+      <h2>Chấm điểm báo cáo</h2>
+      <form id="scoreForm" method="post" action="">
+        <div class="form-group">
+          <label for="score">Điểm (0-10) <span style="color: red;">*</span></label>
+          <input type="number" 
+                 id="score" 
+                 name="score" 
+                 class="form-control" 
+                 min="0" 
+                 max="10" 
+                 step="0.1" 
+                 required
+                 placeholder="Nhập điểm từ 0 đến 10">
+          <small class="form-text">Nhập điểm từ 0 đến 10 (có thể nhập số thập phân, ví dụ: 8.5)</small>
+        </div>
+        <div class="form-actions" style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 1.5rem;">
+          <button type="button" class="btn-secondary" onclick="closeScoreModal()">
+            <i class="fas fa-times"></i> Hủy
+          </button>
+          <button type="submit" class="btn-primary">
+            <i class="fas fa-save"></i> Lưu điểm
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function openScoreModal(reportId, currentScore) {
+      const modal = document.getElementById('scoreModal');
+      const form = document.getElementById('scoreForm');
+      const scoreInput = document.getElementById('score');
+      
+      // Set form action
+      form.action = '/company/reports/' + reportId + '/score';
+      
+      // Set current score if exists
+      if (currentScore && currentScore > 0) {
+        scoreInput.value = currentScore;
+      } else {
+        scoreInput.value = '';
+      }
+      
+      // Show modal
+      modal.style.display = 'block';
+      scoreInput.focus();
+    }
+
+    function closeScoreModal() {
+      document.getElementById('scoreModal').style.display = 'none';
+    }
+
+    // Close modal when clicking outside
+    window.onclick = function(event) {
+      const modal = document.getElementById('scoreModal');
+      if (event.target == modal) {
+        closeScoreModal();
+      }
+    }
+  </script>
+
+  <script th:src="@{/js/app.js}"></script>
+</body>
+</html>
+
+

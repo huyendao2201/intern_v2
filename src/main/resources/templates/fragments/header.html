@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:text="${title}">Quản lý Thực tập Tốt nghiệp - Khoa CNTT</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+  <header th:fragment="header">
+    <nav>
+      <div class="logo">
+        <i class="fas fa-graduation-cap"></i> QLTT CNTT
+      </div>
+      <ul class="nav-links" id="navLinks">
+        <li><a th:href="@{/}">Trang chủ</a></li>
+        <li><a href="#about">Giới thiệu</a></li>
+        <li><a href="#roles">Vai trò</a></li>
+        <li><a href="#contact">Liên hệ</a></li>
+        <li th:if="${#authentication == null or !#authentication.isAuthenticated()}">
+          <a th:href="@{/login}" class="btn-primary">Đăng nhập</a>
+        </li>
+        <li th:if="${#authentication != null and #authentication.isAuthenticated()}">
+          <a th:href="@{/logout}" class="btn-logout">
+            <i class="fas fa-right-from-bracket"></i> Đăng xuất
+          </a>
+        </li>
+      </ul>
+      <div class="mobile-toggle" id="mobileToggle">
+        <i class="fas fa-bars"></i>
+      </div>
+    </nav>
+  </header>
+</body>
+</html>
+

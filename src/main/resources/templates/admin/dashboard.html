@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Dashboard Quản trị')}"></head>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <h1>Dashboard</h1>
+        <div class="user-info">
+          <span>Quản trị viên</span>
+          <a th:href="@{/logout}" class="btn-logout">
+            <i class="fas fa-right-from-bracket"></i> Đăng xuất
+          </a>
+        </div>
+      </div>
+
+      <div th:if="${success}" class="alert alert-success">
+        <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+      </div>
+      <div th:if="${error}" class="alert alert-error">
+        <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+      </div>
+
+      <!-- Stats Cards -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon" style="background: var(--warning);">
+            <i class="fas fa-building"></i>
+          </div>
+          <div class="stat-info">
+            <h3 th:text="${#lists.size(pendingCompanies)}">0</h3>
+            <p>Công ty chờ duyệt</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon" style="background: var(--info);">
+            <i class="fas fa-calendar-alt"></i>
+          </div>
+          <div class="stat-info">
+            <h3 th:text="${#lists.size(periods)}">0</h3>
+            <p>Kỳ thực tập</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon" style="background: var(--primary-color);">
+            <i class="fas fa-clipboard-list"></i>
+          </div>
+          <div class="stat-info">
+            <h3><a th:href="@{/admin/registrations}" style="color: inherit; text-decoration: none;">Đăng ký chờ duyệt</a></h3>
+            <p>Xem và duyệt đăng ký</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pending Companies -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>Công ty chờ duyệt</h2>
+          <a th:href="@{/admin/company-approval}" class="btn-primary">Xem tất cả</a>
+        </div>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tên công ty</th>
+                <th>Địa chỉ</th>
+                <th>Email</th>
+                <th>Ngày đăng ký</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:if="${#lists.isEmpty(pendingCompanies)}">
+                <td colspan="5" style="text-align: center; padding: 2rem; color: var(--text-light);">
+                  Không có công ty nào chờ duyệt
+                </td>
+              </tr>
+              <tr th:each="company : ${pendingCompanies}">
+                <td th:text="${company.name}">Công ty ABC</td>
+                <td th:text="${company.address ?: 'N/A'}">Địa chỉ</td>
+                <td th:text="${company.user?.email ?: company.email ?: 'N/A'}">email@example.com</td>
+                <td th:text="${company.createdAt != null ? #temporals.format(company.createdAt, 'dd/MM/yyyy') : 'N/A'}">01/01/2024</td>
+                <td>
+                  <div class="action-buttons">
+                    <form th:action="@{/admin/approve-company/{id}(id=${company.id})}" method="post" style="display: inline;">
+                      <input type="hidden" name="approve" value="true">
+                      <button type="submit" class="btn-sm btn-success">
+                        <i class="fas fa-check"></i> Duyệt
+                      </button>
+                    </form>
+                    <form th:action="@{/admin/approve-company/{id}(id=${company.id})}" method="post" style="display: inline;">
+                      <input type="hidden" name="approve" value="false">
+                      <button type="submit" class="btn-sm btn-danger">
+                        <i class="fas fa-times"></i> Từ chối
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Filter Section -->
+      <div class="dashboard-section filter-card">
+        <div class="section-header">
+          <h2><i class="fas fa-filter"></i> Tìm kiếm & Lọc</h2>
+        </div>
+        <form method="get" th:action="@{/admin/dashboard}" class="filter-form" id="periodFilterForm">
+          <div class="filter-row">
+            <div class="filter-group">
+              <label for="periodKeyword">
+                <i class="fas fa-search"></i> Tìm kiếm
+              </label>
+              <input type="text" id="periodKeyword" name="periodKeyword" 
+                     th:value="${periodKeyword}" 
+                     placeholder="Tên kỳ thực tập...">
+            </div>
+            <div class="filter-group">
+              <label for="periodActive">
+                <i class="fas fa-toggle-on"></i> Trạng thái
+              </label>
+              <select id="periodActive" name="periodActive">
+                <option value="">Tất cả</option>
+                <option value="true" th:selected="${periodActive != null && periodActive == true}">Đang hoạt động</option>
+                <option value="false" th:selected="${periodActive != null && periodActive == false}">Tạm dừng</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="periodLecturerId">
+                <i class="fas fa-user-tie"></i> Giảng viên
+              </label>
+              <select id="periodLecturerId" name="periodLecturerId">
+                <option value="">Tất cả</option>
+                <option th:each="lect : ${lecturers}" 
+                        th:value="${lect.id}" 
+                        th:text="${lect.user.fullName + ' (' + lect.lecturerCode + ')'}"
+                        th:selected="${periodLecturerId != null && periodLecturerId == lect.id}">
+                  Giảng viên
+                </option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="periodSize">
+                <i class="fas fa-list-ol"></i> Số lượng/trang
+              </label>
+              <select id="periodSize" name="periodSize" onchange="document.getElementById('periodFilterForm').submit()">
+                <option value="5" th:selected="${periods.size == 5}">5</option>
+                <option value="10" th:selected="${periods.size == 10}">10</option>
+                <option value="20" th:selected="${periods.size == 20}">20</option>
+              </select>
+            </div>
+            <div class="filter-actions">
+              <button type="submit" class="btn-primary btn-search" onclick="document.getElementById('periodPageInput').value = '0';">
+                <i class="fas fa-search"></i> Tìm kiếm
+              </button>
+              <a th:href="@{/admin/dashboard}" class="btn-secondary btn-refresh">
+                <i class="fas fa-redo"></i> Làm mới
+              </a>
+            </div>
+          </div>
+          <!-- Preserve page parameter for pagination, reset to 0 when filtering -->
+          <input type="hidden" id="periodPageInput" name="periodPage" th:value="${periods.number}">
+        </form>
+      </div>
+
+      <!-- Internship Periods -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2><i class="fas fa-calendar-alt"></i> Kỳ thực tập</h2>
+          <a th:href="@{/admin/internship-periods}" class="btn-primary">Quản lý kỳ thực tập</a>
+        </div>
+
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tên kỳ</th>
+                <th>Năm</th>
+                <th>Ngày bắt đầu</th>
+                <th>Ngày kết thúc</th>
+                <th>Giảng viên</th>
+                <th>Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:if="${periods.isEmpty()}">
+                <td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-light);">
+                  Chưa có kỳ thực tập nào
+                </td>
+              </tr>
+              <tr th:each="period : ${periods.content}">
+                <td th:text="${period.name}">Kỳ 1</td>
+                <td th:text="${#temporals.year(period.startDate)}">2024</td>
+                <td th:text="${#temporals.format(period.startDate, 'dd/MM/yyyy')}">01/01/2024</td>
+                <td th:text="${#temporals.format(period.endDate, 'dd/MM/yyyy')}">31/05/2024</td>
+                <td>
+                  <span th:if="${period.lecturer != null}" 
+                        th:text="${period.lecturer.user.fullName + ' (' + period.lecturer.lecturerCode + ')'}">
+                    Giảng viên
+                  </span>
+                  <span th:if="${period.lecturer == null}" class="text-muted" style="color: var(--text-light);">
+                    Chưa phân công
+                  </span>
+                </td>
+                <td>
+                  <span class="badge badge-success" th:if="${period.active}">Đang hoạt động</span>
+                  <span class="badge badge-secondary" th:if="${!period.active}">Không hoạt động</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div th:if="${periods.totalPages > 1}" class="pagination-wrapper">
+          <div class="pagination">
+            <a th:if="${periods.hasPrevious()}" 
+               th:href="@{/admin/dashboard(periodPage=${periods.number - 1}, periodSize=${periods.size}, periodKeyword=${periodKeyword}, periodActive=${periodActive}, periodLecturerId=${periodLecturerId})}" 
+               class="page-link page-prev">
+              <i class="fas fa-chevron-left"></i> Trước
+            </a>
+            
+            <div class="page-info">
+              Trang <strong th:text="${periods.number + 1}">1</strong> / 
+              <strong th:text="${periods.totalPages}">1</strong>
+              <span class="page-total">(<span th:text="${periods.totalElements}">0</span> kết quả)</span>
+            </div>
+            
+            <a th:if="${periods.hasNext()}" 
+               th:href="@{/admin/dashboard(periodPage=${periods.number + 1}, periodSize=${periods.size}, periodKeyword=${periodKeyword}, periodActive=${periodActive}, periodLecturerId=${periodLecturerId})}" 
+               class="page-link page-next">
+              Sau <i class="fas fa-chevron-right"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script th:src="@{/js/app.js}"></script>
+  <style>
+    /* Filter Card */
+    .filter-card {
+      background: var(--white);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .filter-form {
+      margin-top: 1rem;
+    }
+
+    .filter-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1.5fr 1fr auto;
+      gap: 1.5rem;
+      align-items: end;
+    }
+
+    @media (max-width: 1400px) {
+      .filter-row {
+        grid-template-columns: 2fr 1fr 1.5fr auto;
+      }
+      .filter-group:nth-child(4) {
+        grid-column: 1 / 3;
+      }
+      .filter-actions {
+        grid-column: 3 / -1;
+      }
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .filter-group label {
+      font-weight: 600;
+      color: var(--text-dark);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+    }
+
+    .filter-group input,
+    .filter-group select {
+      padding: 0.75rem;
+      border: 2px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      transition: all 0.3s ease;
+    }
+
+    .filter-group input:focus,
+    .filter-group select:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(37, 117, 252, 0.1);
+    }
+
+    .filter-actions {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .btn-search, .btn-refresh {
+      padding: 0.75rem 1.5rem;
+      border-radius: 24px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-search {
+      background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+      color: white;
+      box-shadow: 0 3px 10px rgba(37, 117, 252, 0.25);
+    }
+
+    .btn-search::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      transform: translate(-50%, -50%);
+      transition: width 0.5s, height 0.5s;
+    }
+
+    .btn-search:hover::before {
+      width: 250px;
+      height: 250px;
+    }
+
+    .btn-search:hover {
+      background: linear-gradient(135deg, #1e5fd4 0%, #5a0fb8 100%);
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 6px 18px rgba(37, 117, 252, 0.35);
+    }
+
+    .btn-search:active {
+      transform: translateY(-1px) scale(0.98);
+    }
+
+    .btn-refresh {
+      background: var(--white);
+      color: var(--text-dark);
+      border: 2px solid var(--border-color);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .btn-refresh:hover {
+      background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+      color: var(--white);
+      border-color: transparent;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(37, 117, 252, 0.25);
+    }
+
+    /* Section Header */
+    .section-header h2 {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    /* Pagination */
+    .pagination-wrapper {
+      margin-top: 2rem;
+      display: flex;
+      justify-content: center;
+    }
+
+    .pagination {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      background: var(--white);
+      padding: 1rem 2rem;
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .page-link {
+      padding: 0.75rem 1.5rem;
+      background: var(--primary-color);
+      color: white;
+      text-decoration: none;
+      border-radius: 8px;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 600;
+    }
+
+    .page-link:hover {
+      background: var(--secondary-color);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(37, 117, 252, 0.3);
+    }
+
+    .page-info {
+      color: var(--text-dark);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .page-info strong {
+      color: var(--primary-color);
+    }
+
+    .page-total {
+      color: var(--text-light);
+      font-size: 0.9rem;
+    }
+
+
+    @media (max-width: 768px) {
+      .filter-row {
+        grid-template-columns: 1fr;
+      }
+
+      .filter-actions {
+        width: 100%;
+      }
+
+      .btn-search, .btn-refresh {
+        flex: 1;
+        justify-content: center;
+      }
+
+      .pagination {
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .page-link {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  </style>
+</body>
+</html>
+

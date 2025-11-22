@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Lỗi - Hệ thống')}"></head>
+<body>
+  <div class="error-container">
+    <div class="error-content">
+      <div class="error-animation">
+        <div class="error-icon" style="color: var(--danger);">
+          <i class="fas fa-exclamation-triangle"></i>
+        </div>
+      </div>
+      
+      <h1>Đã xảy ra lỗi</h1>
+      <p class="error-message" th:text="${error ?: 'Đã xảy ra lỗi không xác định'}">
+        Đã xảy ra lỗi
+      </p>
+      
+      <div class="error-actions">
+        <a th:href="@{/}" class="btn-primary">
+          <i class="fas fa-home"></i> Về trang chủ
+        </a>
+        <button onclick="history.back()" class="btn-secondary">
+          <i class="fas fa-arrow-left"></i> Quay lại
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    .error-container {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      padding: 2rem;
+    }
+    
+    .error-content {
+      text-align: center;
+      background: white;
+      padding: 3rem;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 600px;
+      width: 100%;
+    }
+    
+    .error-animation {
+      position: relative;
+      margin-bottom: 2rem;
+    }
+    
+    .error-icon {
+      font-size: 5rem;
+      animation: shake 0.5s ease-in-out infinite;
+    }
+    
+    @keyframes shake {
+      0%, 100% {
+        transform: translateX(0);
+      }
+      25% {
+        transform: translateX(-10px);
+      }
+      75% {
+        transform: translateX(10px);
+      }
+    }
+    
+    .error-content h1 {
+      font-size: 2rem;
+      color: var(--text-dark);
+      margin-bottom: 1rem;
+    }
+    
+    .error-message {
+      color: var(--text-light);
+      font-size: 1.1rem;
+      margin-bottom: 2rem;
+      line-height: 1.6;
+    }
+    
+    .error-actions {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    
+    .error-actions .btn-primary,
+    .error-actions .btn-secondary {
+      padding: 0.875rem 2rem;
+      border-radius: var(--border-radius);
+      font-weight: 600;
+      transition: var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+    }
+    
+    .error-actions .btn-primary {
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      color: white;
+    }
+    
+    .error-actions .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(240, 147, 251, 0.4);
+    }
+    
+    .error-actions .btn-secondary {
+      background: transparent;
+      color: var(--primary-color);
+      border: 2px solid var(--primary-color);
+    }
+    
+    .error-actions .btn-secondary:hover {
+      background: var(--primary-color);
+      color: white;
+    }
+    
+    @media (max-width: 768px) {
+      .error-icon {
+        font-size: 3rem;
+      }
+      
+      .error-content {
+        padding: 2rem 1.5rem;
+      }
+      
+      .error-actions {
+        flex-direction: column;
+      }
+      
+      .error-actions .btn-primary,
+      .error-actions .btn-secondary {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  </style>
+
+  <script th:src="@{/js/app.js}"></script>
+</body>
+</html>
+

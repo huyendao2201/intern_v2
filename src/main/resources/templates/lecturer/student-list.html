@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Danh sách sinh viên')}"></head>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <h1>Danh sách sinh viên phụ trách</h1>
+      </div>
+
+      <div th:if="${success}" class="alert alert-success">
+        <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+      </div>
+      <div th:if="${error}" class="alert alert-error">
+        <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+      </div>
+
+      <!-- Filter Section -->
+      <div class="dashboard-section">
+        <form method="get" th:action="@{/lecturer/student-list}" class="filter-form">
+          <div class="filter-row">
+            <div class="filter-group">
+              <label for="keyword">Tìm kiếm:</label>
+              <input type="text" id="keyword" name="keyword" 
+                     th:value="${keyword}" 
+                     placeholder="Mã SV, tên sinh viên, lớp...">
+            </div>
+            <div class="filter-group">
+              <label for="size">Số lượng/trang:</label>
+              <select id="size" name="size" onchange="this.form.submit()">
+                <option value="5" th:selected="${students.size == 5}">5</option>
+                <option value="10" th:selected="${students.size == 10}">10</option>
+                <option value="20" th:selected="${students.size == 20}">20</option>
+                <option value="50" th:selected="${students.size == 50}">50</option>
+              </select>
+            </div>
+            <div class="filter-actions">
+              <button type="submit" class="btn-primary">
+                <i class="fas fa-search"></i> Tìm kiếm
+              </button>
+              <a th:href="@{/lecturer/student-list}" class="btn-secondary">
+                <i class="fas fa-redo"></i> Làm mới
+              </a>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Students List -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>Tổng số sinh viên: <span th:text="${students.totalElements}">0</span></h2>
+        </div>
+
+        <div th:if="${students.isEmpty()}" class="empty-state">
+          <i class="fas fa-user-graduate fa-3x"></i>
+          <p>Chưa có sinh viên nào được phân công</p>
+        </div>
+
+        <div th:if="${!students.isEmpty()}" class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Mã sinh viên</th>
+                <th>Họ tên</th>
+                <th>Lớp</th>
+                <th>Số điện thoại</th>
+                <th>Công ty thực tập</th>
+                <th>Đợt thực tập</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="student : ${students.content}">
+                <td>
+                  <strong th:text="${student.studentCode}">SV001</strong>
+                </td>
+                <td th:text="${student.user.fullName}">Nguyễn Văn A</td>
+                <td th:text="${student.className ?: 'N/A'}">Lớp</td>
+                <td th:text="${student.phone ?: 'N/A'}">0123456789</td>
+                <td>
+                  <span th:if="${student.registrations != null && !student.registrations.isEmpty()}">
+                    <span th:each="reg, iterStat : ${student.registrations}" 
+                          th:if="${reg.status == T(org.internshipmanagement.model.InternshipRegistration.Status).APPROVED}">
+                      <span th:text="${reg.company.name}">Công ty</span>
+                      <span th:if="${!iterStat.last}">, </span>
+                    </span>
+                    <span th:if="${student.registrations.stream().filter(r -> r.status == T(org.internshipmanagement.model.InternshipRegistration.Status).APPROVED).count() == 0}">
+                      Chưa có
+                    </span>
+                  </span>
+                  <span th:if="${student.registrations == null || student.registrations.isEmpty()}">
+                    Chưa đăng ký
+                  </span>
+                </td>
+                <td>
+                  <span th:if="${student.registrations != null && !student.registrations.isEmpty()}">
+                    <span th:each="reg, iterStat : ${student.registrations}" 
+                          th:if="${reg.status == T(org.internshipmanagement.model.InternshipRegistration.Status).APPROVED}">
+                      <span th:text="${reg.period.name}">Đợt</span>
+                      <span th:if="${!iterStat.last}">, </span>
+                    </span>
+                  </span>
+                  <span th:if="${student.registrations == null || student.registrations.isEmpty()}">
+                    -
+                  </span>
+                </td>
+                <td>
+                  <span th:if="${student.registrations != null && !student.registrations.isEmpty()}">
+                    <span th:each="reg : ${student.registrations}" 
+                          th:if="${reg.status == T(org.internshipmanagement.model.InternshipRegistration.Status).APPROVED}">
+                      <span class="badge badge-success">Đã duyệt</span>
+                    </span>
+                    <span th:if="${student.registrations.stream().filter(r -> r.status == T(org.internshipmanagement.model.InternshipRegistration.Status).APPROVED).count() == 0}">
+                      <span class="badge badge-warning">Chờ duyệt</span>
+                    </span>
+                  </span>
+                  <span th:if="${student.registrations == null || student.registrations.isEmpty()}">
+                    <span class="badge badge-secondary">Chưa đăng ký</span>
+                  </span>
+                </td>
+                <td>
+                  <div class="action-buttons">
+                    <a th:href="@{/lecturer/evaluate/{id}(id=${student.id})}" 
+                       class="btn-sm btn-primary" 
+                       th:if="${student.registrations != null && !student.registrations.isEmpty() && student.registrations.stream().anyMatch(r -> r.status == T(org.internshipmanagement.model.InternshipRegistration.Status).APPROVED)}">
+                      <i class="fas fa-star"></i> Chấm điểm
+                    </a>
+                    <span class="btn-sm btn-secondary disabled" 
+                          th:if="${student.registrations == null || student.registrations.isEmpty() || student.registrations.stream().filter(r -> r.status == T(org.internshipmanagement.model.InternshipRegistration.Status).APPROVED).count() == 0}">
+                      Chưa thể chấm
+                    </span>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div th:if="${students.totalPages > 1}" class="pagination">
+          <a th:if="${students.hasPrevious()}" 
+             th:href="@{/lecturer/student-list(page=${students.number - 1}, size=${students.size}, keyword=${keyword})}" 
+             class="page-link">
+            <i class="fas fa-chevron-left"></i> Trước
+          </a>
+          
+          <span class="page-info">
+            Trang <span th:text="${students.number + 1}">1</span> / <span th:text="${students.totalPages}">1</span>
+            (<span th:text="${students.totalElements}">0</span> kết quả)
+          </span>
+          
+          <a th:if="${students.hasNext()}" 
+             th:href="@{/lecturer/student-list(page=${students.number + 1}, size=${students.size}, keyword=${keyword})}" 
+             class="page-link">
+            Sau <i class="fas fa-chevron-right"></i>
+          </a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script th:src="@{/js/app.js}"></script>
+  <style>
+    .filter-form {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+    }
+
+    .filter-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr auto;
+      gap: 1rem;
+      align-items: end;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .filter-group label {
+      font-weight: 600;
+      color: var(--text-dark);
+    }
+
+    .filter-group input,
+    .filter-group select {
+      padding: 0.5rem;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+    }
+
+    .filter-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 1rem;
+      margin-top: 2rem;
+      padding: 1rem;
+    }
+
+    .page-link {
+      padding: 0.5rem 1rem;
+      background: var(--primary-color);
+      color: white;
+      text-decoration: none;
+      border-radius: 4px;
+      transition: background 0.2s;
+    }
+
+    .page-link:hover {
+      background: #0056b3;
+    }
+
+    .page-info {
+      color: var(--text-medium);
+      font-weight: 500;
+    }
+
+    @media (max-width: 768px) {
+      .filter-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: var(--text-light);
+    }
+
+    .empty-state i {
+      margin-bottom: 1rem;
+      color: var(--text-light);
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  </style>
+</body>
+</html>
+

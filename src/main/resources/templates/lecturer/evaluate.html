@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Chấm điểm sinh viên')}"></head>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <h1>Chấm điểm sinh viên</h1>
+        <a th:href="@{/lecturer/student-list}" class="btn-secondary">
+          <i class="fas fa-arrow-left"></i> Quay lại
+        </a>
+      </div>
+
+      <div th:if="${success}" class="alert alert-success">
+        <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+      </div>
+      <div th:if="${error}" class="alert alert-error">
+        <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+      </div>
+
+      <!-- Evaluation Form -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>Form chấm điểm</h2>
+        </div>
+        <div class="card">
+          <form th:action="@{/lecturer/evaluate/{id}(id=${studentId})}" method="post" class="form">
+            <div class="form-group">
+              <label for="score">Điểm tổng <span class="required">*</span></label>
+              <input type="number" id="score" name="score" class="form-control" 
+                     min="0" max="10" step="0.1" required
+                     placeholder="Nhập điểm từ 0 đến 10">
+              <small class="form-text">Điểm tổng hợp đánh giá (thang điểm 10)</small>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="skillScore">Điểm kỹ năng</label>
+                <input type="number" id="skillScore" name="skillScore" class="form-control" 
+                       min="0" max="10" step="0.1"
+                       placeholder="0.0 - 10.0">
+              </div>
+
+              <div class="form-group">
+                <label for="attitudeScore">Điểm thái độ</label>
+                <input type="number" id="attitudeScore" name="attitudeScore" class="form-control" 
+                       min="0" max="10" step="0.1"
+                       placeholder="0.0 - 10.0">
+              </div>
+
+              <div class="form-group">
+                <label for="workResultScore">Điểm kết quả công việc</label>
+                <input type="number" id="workResultScore" name="workResultScore" class="form-control" 
+                       min="0" max="10" step="0.1"
+                       placeholder="0.0 - 10.0">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="comment">Nhận xét</label>
+              <textarea id="comment" name="comment" class="form-control" rows="6" 
+                        placeholder="Nhập nhận xét về quá trình thực tập của sinh viên..."></textarea>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">
+                <i class="fas fa-check"></i> Lưu đánh giá
+              </button>
+              <a th:href="@{/lecturer/student-list}" class="btn-secondary">
+                <i class="fas fa-times"></i> Hủy
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Evaluation Guide -->
+      <div class="dashboard-section">
+        <div class="card info-card">
+          <div class="info-header">
+            <i class="fas fa-info-circle"></i>
+            <h3>Hướng dẫn chấm điểm</h3>
+          </div>
+          <div class="info-content">
+            <div class="guide-item">
+              <strong>Điểm kỹ năng:</strong> Đánh giá khả năng áp dụng kiến thức, kỹ năng chuyên môn
+            </div>
+            <div class="guide-item">
+              <strong>Điểm thái độ:</strong> Đánh giá thái độ làm việc, tinh thần trách nhiệm, sự chủ động
+            </div>
+            <div class="guide-item">
+              <strong>Điểm kết quả công việc:</strong> Đánh giá chất lượng và hiệu quả công việc đã thực hiện
+            </div>
+            <div class="guide-item">
+              <strong>Điểm tổng:</strong> Điểm tổng hợp, có thể tính trung bình hoặc đánh giá tổng thể
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script th:src="@{/js/app.js}"></script>
+  <style>
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+    }
+
+    @media (max-width: 768px) {
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .info-card {
+      background: var(--bg-light);
+      border-left: 4px solid var(--primary-color);
+    }
+
+    .info-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .info-header i {
+      color: var(--primary-color);
+      font-size: 1.2rem;
+    }
+
+    .info-header h3 {
+      margin: 0;
+      color: var(--text-dark);
+    }
+
+    .info-content {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .guide-item {
+      padding: 0.75rem;
+      background: white;
+      border-radius: 4px;
+      color: var(--text-medium);
+    }
+
+    .guide-item strong {
+      color: var(--text-dark);
+      display: block;
+      margin-bottom: 0.25rem;
+    }
+  </style>
+</body>
+</html>
+

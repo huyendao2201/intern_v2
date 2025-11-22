@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Duyệt đơn đăng ký')}"></head>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <h1>Duyệt đơn đăng ký thực tập</h1>
+      </div>
+
+      <div th:if="${success}" class="alert alert-success">
+        <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+      </div>
+      <div th:if="${error}" class="alert alert-error">
+        <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+      </div>
+
+      <!-- Filter Section -->
+      <div class="dashboard-section">
+        <form method="get" th:action="@{/company/student-requests}" class="filter-form">
+          <div class="filter-row">
+            <div class="filter-group">
+              <label for="keyword">Tìm kiếm:</label>
+              <input type="text" id="keyword" name="keyword" 
+                     th:value="${keyword}" 
+                     placeholder="Mã SV, tên sinh viên, đợt thực tập...">
+            </div>
+            <div class="filter-group">
+              <label for="status">Trạng thái:</label>
+              <select id="status" name="status">
+                <option value="">Tất cả</option>
+                <option value="PENDING" th:selected="${status == 'PENDING'}">Chờ duyệt</option>
+                <option value="APPROVED" th:selected="${status == 'APPROVED'}">Đã duyệt</option>
+                <option value="REJECTED" th:selected="${status == 'REJECTED'}">Đã từ chối</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label for="size">Số lượng/trang:</label>
+              <select id="size" name="size" onchange="this.form.submit()">
+                <option value="5" th:selected="${requests.size == 5}">5</option>
+                <option value="10" th:selected="${requests.size == 10}">10</option>
+                <option value="20" th:selected="${requests.size == 20}">20</option>
+                <option value="50" th:selected="${requests.size == 50}">50</option>
+              </select>
+            </div>
+            <div class="filter-actions">
+              <button type="submit" class="btn-primary">
+                <i class="fas fa-search"></i> Tìm kiếm
+              </button>
+              <a th:href="@{/company/student-requests}" class="btn-secondary">
+                <i class="fas fa-redo"></i> Làm mới
+              </a>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Requests List -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>Tổng số đơn: <span th:text="${requests.totalElements}">0</span></h2>
+        </div>
+
+        <div th:if="${requests.isEmpty()}" class="empty-state">
+          <i class="fas fa-inbox fa-3x"></i>
+          <p>Chưa có đơn đăng ký nào</p>
+        </div>
+
+        <div th:if="${!requests.isEmpty()}" class="requests-grid">
+          <div th:each="request : ${requests.content}" class="request-card">
+            <div class="request-header">
+              <div class="student-info">
+                <h3 th:text="${request != null and request.student != null and request.student.user != null ? request.student.user.fullName : 'N/A'}">Tên sinh viên</h3>
+                <p class="student-code" th:text="${'Mã SV: ' + (request != null and request.student != null and request.student.studentCode != null ? request.student.studentCode : 'N/A')}">Mã SV: SV001</p>
+              </div>
+              <span class="badge" 
+                    th:if="${request != null and request.status != null}"
+                    th:classappend="${request.status != null and request.status.name() == 'APPROVED'} ? 'badge-success' : 
+                                   (${request.status != null and request.status.name() == 'REJECTED'} ? 'badge-danger' : 'badge-warning')"
+                    th:text="${request.status != null and request.status.name() == 'APPROVED'} ? 'Đã duyệt' : 
+                             (${request.status != null and request.status.name() == 'REJECTED'} ? 'Đã từ chối' : 'Chờ duyệt')">
+                Chờ duyệt
+              </span>
+            </div>
+
+            <div class="request-body">
+              <div class="info-row">
+                <i class="fas fa-building"></i>
+                <div>
+                  <strong>Đợt thực tập:</strong>
+                  <span th:text="${request != null and request.period != null and request.period.name != null ? request.period.name : 'N/A'}">Đợt thực tập</span>
+                </div>
+              </div>
+
+              <div class="info-row">
+                <i class="fas fa-calendar"></i>
+                <div>
+                  <strong>Thời gian:</strong>
+                  <span th:if="${request != null and request.period != null and request.period.startDate != null and request.period.endDate != null}"
+                        th:text="${#temporals.format(request.period.startDate, 'dd/MM/yyyy') + ' - ' + #temporals.format(request.period.endDate, 'dd/MM/yyyy')}">
+                    01/01/2024 - 31/03/2024
+                  </span>
+                  <span th:if="${request == null or request.period == null or request.period.startDate == null or request.period.endDate == null}">N/A</span>
+                </div>
+              </div>
+
+              <div class="info-row">
+                <i class="fas fa-user-graduate"></i>
+                <div>
+                  <strong>Lớp:</strong>
+                  <span th:text="${request != null and request.student != null and request.student.className != null ? request.student.className : 'N/A'}">Lớp</span>
+                </div>
+              </div>
+
+              <div class="info-row">
+                <i class="fas fa-phone"></i>
+                <div>
+                  <strong>Số điện thoại:</strong>
+                  <span th:text="${request != null and request.student != null and request.student.phone != null ? request.student.phone : 'N/A'}">0123456789</span>
+                </div>
+              </div>
+
+              <div class="info-row">
+                <i class="fas fa-clock"></i>
+                <div>
+                  <strong>Ngày đăng ký:</strong>
+                  <span th:if="${request != null and request.createdAt != null}"
+                        th:text="${#temporals.format(request.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2024 10:00</span>
+                  <span th:if="${request == null or request.createdAt == null}">N/A</span>
+                </div>
+              </div>
+
+              <div th:if="${request != null and request.notes != null and !#strings.isEmpty(request.notes)}" class="notes-section">
+                <strong>Ghi chú từ sinh viên:</strong>
+                <p th:text="${request.notes}">Ghi chú...</p>
+              </div>
+            </div>
+
+            <div class="request-actions" th:if="${request != null and request.status != null and request.status.name() == 'PENDING'}">
+              <form th:action="@{/company/approve-registration/{id}(id=${request.id != null ? request.id : 0})}" method="post" style="display: inline;">
+                <input type="hidden" name="approve" value="true">
+                <button type="submit" class="btn-success">
+                  <i class="fas fa-check"></i> Chấp nhận
+                </button>
+              </form>
+              <form th:action="@{/company/approve-registration/{id}(id=${request.id != null ? request.id : 0})}" method="post" style="display: inline;">
+                <input type="hidden" name="approve" value="false">
+                <button type="submit" class="btn-danger" onclick="return confirm('Bạn có chắc chắn muốn từ chối đơn đăng ký này?');">
+                  <i class="fas fa-times"></i> Từ chối
+                </button>
+              </form>
+            </div>
+
+            <div class="request-actions" th:if="${request != null and request.status != null and request.status.name() != 'PENDING'}">
+              <a th:href="@{/company/evaluate/{id}(id=${request.student != null ? request.student.id : 0})}" 
+                 class="btn-primary"
+                 th:if="${request.status != null and request.status.name() == 'APPROVED'}">
+                <i class="fas fa-star"></i> Đánh giá sinh viên
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pagination -->
+        <div th:if="${requests.totalPages > 1}" class="pagination">
+          <a th:if="${requests.hasPrevious()}" 
+             th:href="@{/company/student-requests(page=${requests.number - 1}, size=${requests.size}, keyword=${keyword}, status=${status})}" 
+             class="page-link">
+            <i class="fas fa-chevron-left"></i> Trước
+          </a>
+          
+          <span class="page-info">
+            Trang <span th:text="${requests.number + 1}">1</span> / <span th:text="${requests.totalPages}">1</span>
+            (<span th:text="${requests.totalElements}">0</span> kết quả)
+          </span>
+          
+          <a th:if="${requests.hasNext()}" 
+             th:href="@{/company/student-requests(page=${requests.number + 1}, size=${requests.size}, keyword=${keyword}, status=${status})}" 
+             class="page-link">
+            Sau <i class="fas fa-chevron-right"></i>
+          </a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script th:src="@{/js/app.js}"></script>
+  <style>
+    .requests-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+      gap: 1.5rem;
+      margin-top: 1rem;
+    }
+
+    .request-card {
+      background: white;
+      border-radius: 8px;
+      padding: 1.5rem;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .request-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    }
+
+    .request-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 1rem;
+      padding-bottom: 1rem;
+      border-bottom: 2px solid var(--border-color);
+    }
+
+    .student-info h3 {
+      margin: 0 0 0.25rem 0;
+      color: var(--text-dark);
+    }
+
+    .student-code {
+      margin: 0;
+      color: var(--text-light);
+      font-size: 0.9rem;
+    }
+
+    .request-body {
+      margin: 1rem 0;
+    }
+
+    .info-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .info-row i {
+      color: var(--primary-color);
+      margin-top: 0.25rem;
+      min-width: 20px;
+    }
+
+    .info-row strong {
+      color: var(--text-dark);
+      margin-right: 0.5rem;
+    }
+
+    .info-row span {
+      color: var(--text-medium);
+    }
+
+    .notes-section {
+      margin-top: 1rem;
+      padding: 1rem;
+      background: var(--bg-light);
+      border-radius: 6px;
+      border-left: 3px solid var(--primary-color);
+    }
+
+    .notes-section strong {
+      display: block;
+      margin-bottom: 0.5rem;
+      color: var(--text-dark);
+    }
+
+    .notes-section p {
+      margin: 0;
+      color: var(--text-medium);
+      line-height: 1.6;
+    }
+
+    .request-actions {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: white;
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background 0.2s;
+    }
+
+    .btn-success:hover {
+      background: #28a745;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background 0.2s;
+    }
+
+    .btn-danger:hover {
+      background: #dc3545;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: var(--text-light);
+    }
+
+    .empty-state i {
+      margin-bottom: 1rem;
+      color: var(--text-light);
+    }
+
+    .filter-form {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+    }
+
+    .filter-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr auto;
+      gap: 1rem;
+      align-items: end;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .filter-group label {
+      font-weight: 600;
+      color: var(--text-dark);
+    }
+
+    .filter-group input,
+    .filter-group select {
+      padding: 0.5rem;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+    }
+
+    .filter-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 1rem;
+      margin-top: 2rem;
+      padding: 1rem;
+    }
+
+    .page-link {
+      padding: 0.5rem 1rem;
+      background: var(--primary-color);
+      color: white;
+      text-decoration: none;
+      border-radius: 4px;
+      transition: background 0.2s;
+    }
+
+    .page-link:hover {
+      background: #0056b3;
+    }
+
+    .page-info {
+      color: var(--text-medium);
+      font-weight: 500;
+    }
+
+    @media (max-width: 768px) {
+      .filter-row {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</body>
+</html>
+

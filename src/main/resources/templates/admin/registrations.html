@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Duyệt đăng ký thực tập')}"></head>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <h1>Duyệt đăng ký thực tập</h1>
+      </div>
+
+      <div th:if="${success}" class="alert alert-success">
+        <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+      </div>
+      <div th:if="${error}" class="alert alert-error">
+        <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+      </div>
+
+      <!-- Periods List -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>Danh sách đợt thực tập</h2>
+        </div>
+
+        <div th:if="${#lists.isEmpty(periods)}" class="empty-state">
+          <i class="fas fa-calendar-times fa-3x"></i>
+          <p>Chưa có đợt thực tập nào</p>
+        </div>
+
+        <div th:if="${!periods.isEmpty()}" class="periods-grid">
+          <div th:each="period : ${periods}" class="period-card">
+            <div class="period-card-header">
+              <h3 th:text="${period.name}">Kỳ thực tập 1</h3>
+              <span th:if="${period.active}" class="badge badge-success">Đang hoạt động</span>
+              <span th:if="${!period.active}" class="badge badge-secondary">Không hoạt động</span>
+            </div>
+            <div class="period-card-body">
+              <div class="period-info">
+                <p>
+                  <i class="fas fa-calendar"></i>
+                  <span th:text="${#temporals.format(period.startDate, 'dd/MM/yyyy') + ' - ' + #temporals.format(period.endDate, 'dd/MM/yyyy')}">
+                    01/01/2024 - 31/03/2024
+                  </span>
+                </p>
+                <p th:if="${period.lecturer != null}">
+                  <i class="fas fa-user-tie"></i>
+                  <span th:text="${period.lecturer.user.fullName + ' (' + period.lecturer.lecturerCode + ')'}">
+                    Giảng viên
+                  </span>
+                </p>
+                <p th:if="${period.lecturer == null}">
+                  <i class="fas fa-user-tie"></i>
+                  <span class="text-muted">Chưa phân công giảng viên</span>
+                </p>
+              </div>
+              <div class="pending-count" th:classappend="${period.pendingCount > 0} ? 'has-pending' : ''">
+                <div class="count-number" th:text="${period.pendingCount}">0</div>
+                <div class="count-label">Đăng ký chờ duyệt</div>
+              </div>
+            </div>
+            <div class="period-card-footer">
+              <a th:href="@{/admin/registrations/{id}(id=${period.id})}" 
+                 class="btn btn-primary"
+                 th:classappend="${period.pendingCount == 0} ? 'btn-disabled' : ''"
+                 th:disabled="${period.pendingCount == 0}">
+                <i class="fas fa-clipboard-check"></i> 
+                <span th:if="${period.pendingCount > 0}">Duyệt đăng ký</span>
+                <span th:if="${period.pendingCount == 0}">Xem chi tiết</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script th:src="@{/js/app.js}"></script>
+  <style>
+    .stats-badge {
+      background: var(--primary-color);
+      color: white;
+      padding: 0.5rem 1rem;
+      border-radius: 20px;
+      font-weight: bold;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-sm {
+      padding: 0.4rem 0.8rem;
+      font-size: 0.85rem;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.2s;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .btn-sm.btn-success {
+      background: var(--success);
+      color: white;
+    }
+
+    .btn-sm.btn-success:hover {
+      background: #28a745;
+    }
+
+    .btn-sm.btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+
+    .btn-sm.btn-danger:hover {
+      background: #dc3545;
+    }
+
+    .text-muted {
+      color: var(--text-light);
+      font-size: 0.85rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: var(--text-light);
+    }
+
+    .empty-state i {
+      margin-bottom: 1rem;
+      color: var(--text-light);
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .data-table th {
+      background: var(--primary-color);
+      color: white;
+      padding: 0.75rem;
+      text-align: left;
+      font-weight: 600;
+    }
+
+    .data-table td {
+      padding: 0.75rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .data-table tr:hover {
+      background: #f8f9fa;
+    }
+  </style>
+</body>
+</html>
+

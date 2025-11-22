@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Thống kê và báo cáo')}"></head>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <h1>Thống kê và báo cáo</h1>
+      </div>
+
+      <!-- Statistics Overview -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon" style="background: var(--primary-color);">
+            <i class="fas fa-user-graduate"></i>
+          </div>
+          <div class="stat-info">
+            <h3 th:text="${#lists.size(students)}">0</h3>
+            <p>Tổng số sinh viên</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon" style="background: var(--success);">
+            <i class="fas fa-clipboard-check"></i>
+          </div>
+          <div class="stat-info">
+            <h3 th:text="${registrations.totalElements}">0</h3>
+            <p>Tổng số đơn đăng ký</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon" style="background: var(--info);">
+            <i class="fas fa-check-circle"></i>
+          </div>
+          <div class="stat-info">
+            <h3 th:text="${approvedCount}">0</h3>
+            <p>Đơn đã duyệt</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon" style="background: var(--warning);">
+            <i class="fas fa-star"></i>
+          </div>
+          <div class="stat-info">
+            <h3 th:text="${evaluations.totalElements}">0</h3>
+            <p>Tổng số đánh giá</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bảng điểm thực tập (Danh sách sinh viên thực tập) -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <div>
+            <h2>Bảng điểm thực tập</h2>
+            <p class="section-subtitle">Danh sách sinh viên thực tập theo mẫu nhà trường</p>
+          </div>
+          <a th:href="@{/admin/statistics/export/score-sheet(periodId=${scorePeriodId}, companyId=${scoreCompanyId})}" 
+             class="btn-export">
+            <i class="fas fa-file-excel"></i> Xuất Excel
+          </a>
+        </div>
+        
+        <!-- Filter for score table -->
+        <div class="filter-section" style="margin-bottom: 1rem;">
+          <form method="get" action="/admin/statistics" style="display: flex; gap: 1rem; flex-wrap: wrap;">
+            <select name="scorePeriodId" class="form-control" style="width: 200px;">
+              <option value="">-- Tất cả đợt --</option>
+              <option th:each="period : ${periods}" 
+                      th:value="${period.id}" 
+                      th:text="${period.name}"
+                      th:selected="${scorePeriodId != null && scorePeriodId == period.id}">
+                Đợt thực tập
+              </option>
+            </select>
+            <select name="scoreCompanyId" class="form-control" style="width: 200px;">
+              <option value="">-- Tất cả công ty --</option>
+              <option th:each="company : ${companies}" 
+                      th:value="${company.id}" 
+                      th:text="${company.name}"
+                      th:selected="${scoreCompanyId != null && scoreCompanyId == company.id}">
+                Công ty
+              </option>
+            </select>
+            <button type="submit" class="btn-primary">
+              <i class="fas fa-filter"></i> Lọc
+            </button>
+            <a th:href="@{/admin/statistics}" class="btn-secondary">
+              <i class="fas fa-redo"></i> Đặt lại
+            </a>
+          </form>
+        </div>
+        <div class="table-container">
+          <table class="data-table score-table">
+            <thead>
+              <tr>
+                <th>STT</th>
+                <th>Mã SV</th>
+                <th>Họ và tên</th>
+                <th>Lớp</th>
+                <th>Công ty thực tập</th>
+                <th>Đợt thực tập</th>
+                <th>Điểm giảng viên</th>
+                <th>Điểm công ty</th>
+                <th>Điểm TB</th>
+                <th>Xếp loại</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:if="${#lists.isEmpty(studentScores)}">
+                <td colspan="10" style="text-align: center; padding: 2rem; color: var(--text-light);">
+                  Chưa có dữ liệu sinh viên
+                </td>
+              </tr>
+              <tr th:each="score, iterStat : ${studentScores}">
+                <td th:text="${iterStat.index + 1}">1</td>
+                <td th:text="${score.studentCode != null ? score.studentCode : 'N/A'}">SV001</td>
+                <td th:text="${score.fullName != null ? score.fullName : 'N/A'}">Nguyễn Văn A</td>
+                <td th:text="${score.className != null ? score.className : 'N/A'}">Lớp</td>
+                <td th:text="${score.companyName != null ? score.companyName : 'N/A'}">Công ty</td>
+                <td th:text="${score.periodName != null ? score.periodName : 'N/A'}">Đợt</td>
+                <td>
+                  <span th:if="${score.lecturerScore != null}" 
+                        th:text="${#numbers.formatDecimal(score.lecturerScore, 1, 1)}">-</span>
+                  <span th:if="${score.lecturerScore == null}">-</span>
+                </td>
+                <td>
+                  <span th:if="${score.companyScore != null}" 
+                        th:text="${#numbers.formatDecimal(score.companyScore, 1, 1)}">-</span>
+                  <span th:if="${score.companyScore == null}">-</span>
+                </td>
+                <td>
+                  <strong th:if="${score.averageScore != null}" 
+                          th:text="${#numbers.formatDecimal(score.averageScore, 1, 1)}">0.0</strong>
+                  <span th:if="${score.averageScore == null}">-</span>
+                </td>
+                <td>
+                  <span th:if="${score.grade == 'Xuất sắc'}" class="badge badge-success">Xuất sắc</span>
+                  <span th:if="${score.grade == 'Giỏi'}" class="badge badge-info">Giỏi</span>
+                  <span th:if="${score.grade == 'Khá'}" class="badge badge-primary">Khá</span>
+                  <span th:if="${score.grade == 'Trung bình'}" class="badge badge-warning">Trung bình</span>
+                  <span th:if="${score.grade == 'Yếu'}" class="badge badge-danger">Yếu</span>
+                  <span th:if="${score.grade == null}">-</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Registration Statistics -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <div>
+            <h2>Thống kê đăng ký</h2>
+          </div>
+          <a th:href="@{/admin/statistics/export/registrations(keyword=${regKeyword}, periodId=${regPeriodId}, companyId=${regCompanyId}, status=${regStatus})}" 
+             class="btn-export">
+            <i class="fas fa-file-excel"></i> Xuất Excel
+          </a>
+        </div>
+        
+        <!-- Filter Form for Registrations -->
+        <form method="get" action="/admin/statistics" class="filter-form">
+          <input type="hidden" name="evalPage" th:value="${evaluations.number}">
+          <input type="hidden" name="evalSize" th:value="${evaluations.size}">
+          <input type="hidden" name="evalKeyword" th:value="${evalKeyword}">
+          <input type="hidden" name="evalPeriodId" th:value="${evalPeriodId}">
+          <input type="hidden" name="evalCompanyId" th:value="${evalCompanyId}">
+          <input type="hidden" name="evalEvaluatorType" th:value="${evalEvaluatorType}">
+          
+          <div class="filter-row">
+            <div class="filter-group">
+              <label>Tìm kiếm:</label>
+              <input type="text" name="regKeyword" th:value="${regKeyword}" placeholder="Mã SV, tên, công ty...">
+            </div>
+            <div class="filter-group">
+              <label>Đợt thực tập:</label>
+              <select name="regPeriodId">
+                <option value="">Tất cả</option>
+                <option th:each="period : ${periods}" 
+                        th:value="${period.id}" 
+                        th:text="${period.name}"
+                        th:selected="${regPeriodId != null && regPeriodId == period.id}"></option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>Công ty:</label>
+              <select name="regCompanyId">
+                <option value="">Tất cả</option>
+                <option th:each="company : ${companies}" 
+                        th:value="${company.id}" 
+                        th:text="${company.name}"
+                        th:selected="${regCompanyId != null && regCompanyId == company.id}"></option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>Trạng thái:</label>
+              <select name="regStatus">
+                <option value="">Tất cả</option>
+                <option value="PENDING" th:selected="${regStatus == 'PENDING'}">Chờ duyệt</option>
+                <option value="APPROVED" th:selected="${regStatus == 'APPROVED'}">Đã duyệt</option>
+                <option value="REJECTED" th:selected="${regStatus == 'REJECTED'}">Đã từ chối</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>Số bản ghi:</label>
+              <select name="regSize" onchange="this.form.submit()">
+                <option value="10" th:selected="${registrations.size == 10}">10</option>
+                <option value="25" th:selected="${registrations.size == 25}">25</option>
+                <option value="50" th:selected="${registrations.size == 50}">50</option>
+                <option value="100" th:selected="${registrations.size == 100}">100</option>
+              </select>
+            </div>
+            <div class="filter-actions">
+              <button type="submit" class="btn btn-primary">Lọc</button>
+              <a th:href="@{/admin/statistics}" class="btn btn-secondary">Xóa bộ lọc</a>
+            </div>
+          </div>
+        </form>
+
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Mã sinh viên</th>
+                <th>Họ tên</th>
+                <th>Lớp</th>
+                <th>Công ty</th>
+                <th>Đợt thực tập</th>
+                <th>Trạng thái</th>
+                <th>Ngày đăng ký</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:if="${registrations.empty}">
+                <td colspan="7" style="text-align: center; padding: 2rem; color: var(--text-light);">
+                  Chưa có đơn đăng ký nào
+                </td>
+              </tr>
+              <tr th:each="reg : ${registrations.content}">
+                <td th:text="${reg.student != null ? reg.student.studentCode : 'N/A'}">SV001</td>
+                <td th:text="${reg.student != null && reg.student.user != null ? reg.student.user.fullName : 'N/A'}">Nguyễn Văn A</td>
+                <td th:text="${reg.student != null && reg.student.className != null ? reg.student.className : 'N/A'}">Lớp</td>
+                <td th:text="${reg.company != null ? reg.company.name : 'N/A'}">Công ty</td>
+                <td th:text="${reg.period != null ? reg.period.name : 'N/A'}">Đợt thực tập</td>
+                <td>
+                  <span class="badge badge-success" 
+                        th:if="${reg.status != null && reg.status.name() == 'APPROVED'}"
+                        th:text="'Đã duyệt'">Đã duyệt</span>
+                  <span class="badge badge-danger" 
+                        th:if="${reg.status != null && reg.status.name() == 'REJECTED'}"
+                        th:text="'Đã từ chối'">Đã từ chối</span>
+                  <span class="badge badge-warning" 
+                        th:if="${reg.status != null && reg.status.name() == 'PENDING'}"
+                        th:text="'Chờ duyệt'">Chờ duyệt</span>
+                  <span th:if="${reg.status == null}" class="text-muted">N/A</span>
+                </td>
+                <td th:text="${reg.createdAt != null ? #temporals.format(reg.createdAt, 'dd/MM/yyyy') : 'N/A'}">01/01/2024</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination for Registrations -->
+        <div class="pagination-container" th:if="${registrations.totalPages > 1}">
+          <div class="pagination-info">
+            Hiển thị <span th:text="${registrations.number * registrations.size + 1}">1</span> - 
+            <span th:text="${registrations.number * registrations.size + registrations.numberOfElements}">10</span> 
+            trong tổng số <span th:text="${registrations.totalElements}">0</span> bản ghi
+          </div>
+          <div class="pagination">
+            <a th:if="${registrations.hasPrevious()}" 
+               th:href="@{/admin/statistics(regPage=${registrations.number - 1}, regSize=${registrations.size}, regKeyword=${regKeyword}, regPeriodId=${regPeriodId}, regCompanyId=${regCompanyId}, regStatus=${regStatus}, evalPage=${evaluations.number}, evalSize=${evaluations.size}, evalKeyword=${evalKeyword}, evalPeriodId=${evalPeriodId}, evalCompanyId=${evalCompanyId}, evalEvaluatorType=${evalEvaluatorType})}"
+               class="pagination-link">« Trước</a>
+            <span th:each="i : ${#numbers.sequence(0, registrations.totalPages - 1)}" 
+                  th:if="${i == registrations.number || i == 0 || i == registrations.totalPages - 1 || (i >= registrations.number - 2 && i <= registrations.number + 2)}"
+                  th:class="${i == registrations.number ? 'pagination-link active' : 'pagination-link'}">
+              <a th:if="${i != registrations.number}" 
+                 th:href="@{/admin/statistics(regPage=${i}, regSize=${registrations.size}, regKeyword=${regKeyword}, regPeriodId=${regPeriodId}, regCompanyId=${regCompanyId}, regStatus=${regStatus}, evalPage=${evaluations.number}, evalSize=${evaluations.size}, evalKeyword=${evalKeyword}, evalPeriodId=${evalPeriodId}, evalCompanyId=${evalCompanyId}, evalEvaluatorType=${evalEvaluatorType})}"
+                 th:text="${i + 1}">1</a>
+              <span th:if="${i == registrations.number}" th:text="${i + 1}">1</span>
+            </span>
+            <a th:if="${registrations.hasNext()}" 
+               th:href="@{/admin/statistics(regPage=${registrations.number + 1}, regSize=${registrations.size}, regKeyword=${regKeyword}, regPeriodId=${regPeriodId}, regCompanyId=${regCompanyId}, regStatus=${regStatus}, evalPage=${evaluations.number}, evalSize=${evaluations.size}, evalKeyword=${evalKeyword}, evalPeriodId=${evalPeriodId}, evalCompanyId=${evalCompanyId}, evalEvaluatorType=${evalEvaluatorType})}"
+               class="pagination-link">Sau »</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Evaluation Statistics -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <div>
+            <h2>Thống kê đánh giá</h2>
+          </div>
+          <a th:href="@{/admin/statistics/export/evaluations(keyword=${evalKeyword}, periodId=${evalPeriodId}, companyId=${evalCompanyId}, evaluatorType=${evalEvaluatorType})}" 
+             class="btn-export">
+            <i class="fas fa-file-excel"></i> Xuất Excel
+          </a>
+        </div>
+        
+        <!-- Filter Form for Evaluations -->
+        <form method="get" action="/admin/statistics" class="filter-form">
+          <input type="hidden" name="regPage" th:value="${registrations.number}">
+          <input type="hidden" name="regSize" th:value="${registrations.size}">
+          <input type="hidden" name="regKeyword" th:value="${regKeyword}">
+          <input type="hidden" name="regPeriodId" th:value="${regPeriodId}">
+          <input type="hidden" name="regCompanyId" th:value="${regCompanyId}">
+          <input type="hidden" name="regStatus" th:value="${regStatus}">
+          
+          <div class="filter-row">
+            <div class="filter-group">
+              <label>Tìm kiếm:</label>
+              <input type="text" name="evalKeyword" th:value="${evalKeyword}" placeholder="Mã SV, tên, công ty...">
+            </div>
+            <div class="filter-group">
+              <label>Đợt thực tập:</label>
+              <select name="evalPeriodId">
+                <option value="">Tất cả</option>
+                <option th:each="period : ${periods}" 
+                        th:value="${period.id}" 
+                        th:text="${period.name}"
+                        th:selected="${evalPeriodId != null && evalPeriodId == period.id}"></option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>Công ty:</label>
+              <select name="evalCompanyId">
+                <option value="">Tất cả</option>
+                <option th:each="company : ${companies}" 
+                        th:value="${company.id}" 
+                        th:text="${company.name}"
+                        th:selected="${evalCompanyId != null && evalCompanyId == company.id}"></option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>Loại đánh giá:</label>
+              <select name="evalEvaluatorType">
+                <option value="">Tất cả</option>
+                <option value="LECTURER" th:selected="${evalEvaluatorType == 'LECTURER'}">Giảng viên</option>
+                <option value="COMPANY" th:selected="${evalEvaluatorType == 'COMPANY'}">Công ty</option>
+              </select>
+            </div>
+            <div class="filter-group">
+              <label>Số bản ghi:</label>
+              <select name="evalSize" onchange="this.form.submit()">
+                <option value="10" th:selected="${evaluations.size == 10}">10</option>
+                <option value="25" th:selected="${evaluations.size == 25}">25</option>
+                <option value="50" th:selected="${evaluations.size == 50}">50</option>
+                <option value="100" th:selected="${evaluations.size == 100}">100</option>
+              </select>
+            </div>
+            <div class="filter-actions">
+              <button type="submit" class="btn btn-primary">Lọc</button>
+              <a th:href="@{/admin/statistics}" class="btn btn-secondary">Xóa bộ lọc</a>
+            </div>
+          </div>
+        </form>
+
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Mã sinh viên</th>
+                <th>Họ tên</th>
+                <th>Công ty</th>
+                <th>Người đánh giá</th>
+                <th>Loại</th>
+                <th>Điểm tổng</th>
+                <th>Điểm kỹ năng</th>
+                <th>Điểm thái độ</th>
+                <th>Điểm kết quả</th>
+                <th>Ngày đánh giá</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:if="${evaluations.empty}">
+                <td colspan="10" style="text-align: center; padding: 2rem; color: var(--text-light);">
+                  Chưa có đánh giá nào
+                </td>
+              </tr>
+              <tr th:each="eval : ${evaluations.content}">
+                <td th:text="${eval.student != null ? eval.student.studentCode : 'N/A'}">SV001</td>
+                <td th:text="${eval.student != null && eval.student.user != null ? eval.student.user.fullName : 'N/A'}">Nguyễn Văn A</td>
+                <td th:text="${eval.registration != null && eval.registration.company != null ? eval.registration.company.name : 'N/A'}">Công ty</td>
+                <td>
+                  <span th:if="${eval.lecturer != null && eval.lecturer.user != null}" th:text="${eval.lecturer.user.fullName}">Giảng viên</span>
+                  <span th:if="${eval.company != null && eval.evaluatorType != null && eval.evaluatorType.name() == 'COMPANY'}" 
+                        th:text="${eval.company.name}">Công ty</span>
+                  <span th:if="${(eval.lecturer == null || eval.lecturer.user == null) && (eval.company == null || eval.evaluatorType == null || (eval.evaluatorType != null && eval.evaluatorType.name() != 'COMPANY'))}">N/A</span>
+                </td>
+                <td>
+                  <span class="badge badge-info" 
+                        th:if="${eval.evaluatorType != null && eval.evaluatorType.name() == 'LECTURER'}"
+                        th:text="'Giảng viên'">Giảng viên</span>
+                  <span class="badge badge-primary" 
+                        th:if="${eval.evaluatorType != null && eval.evaluatorType.name() == 'COMPANY'}"
+                        th:text="'Công ty'">Công ty</span>
+                  <span th:if="${eval.evaluatorType == null}" class="text-muted">N/A</span>
+                </td>
+                <td>
+                  <strong th:text="${eval.score != null ? eval.score : 'N/A'}">0.0</strong>
+                </td>
+                <td th:text="${eval.skillScore != null ? eval.skillScore : '-'}">-</td>
+                <td th:text="${eval.attitudeScore != null ? eval.attitudeScore : '-'}">-</td>
+                <td th:text="${eval.workResultScore != null ? eval.workResultScore : '-'}">-</td>
+                <td th:text="${eval.createdAt != null ? #temporals.format(eval.createdAt, 'dd/MM/yyyy') : 'N/A'}">01/01/2024</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination for Evaluations -->
+        <div class="pagination-container" th:if="${evaluations.totalPages > 1}">
+          <div class="pagination-info">
+            Hiển thị <span th:text="${evaluations.number * evaluations.size + 1}">1</span> - 
+            <span th:text="${evaluations.number * evaluations.size + evaluations.numberOfElements}">10</span> 
+            trong tổng số <span th:text="${evaluations.totalElements}">0</span> bản ghi
+          </div>
+          <div class="pagination">
+            <a th:if="${evaluations.hasPrevious()}" 
+               th:href="@{/admin/statistics(regPage=${registrations.number}, regSize=${registrations.size}, regKeyword=${regKeyword}, regPeriodId=${regPeriodId}, regCompanyId=${regCompanyId}, regStatus=${regStatus}, evalPage=${evaluations.number - 1}, evalSize=${evaluations.size}, evalKeyword=${evalKeyword}, evalPeriodId=${evalPeriodId}, evalCompanyId=${evalCompanyId}, evalEvaluatorType=${evalEvaluatorType})}"
+               class="pagination-link">« Trước</a>
+            <span th:each="i : ${#numbers.sequence(0, evaluations.totalPages - 1)}" 
+                  th:if="${i == evaluations.number || i == 0 || i == evaluations.totalPages - 1 || (i >= evaluations.number - 2 && i <= evaluations.number + 2)}"
+                  th:class="${i == evaluations.number ? 'pagination-link active' : 'pagination-link'}">
+              <a th:if="${i != evaluations.number}" 
+                 th:href="@{/admin/statistics(regPage=${registrations.number}, regSize=${registrations.size}, regKeyword=${regKeyword}, regPeriodId=${regPeriodId}, regCompanyId=${regCompanyId}, regStatus=${regStatus}, evalPage=${i}, evalSize=${evaluations.size}, evalKeyword=${evalKeyword}, evalPeriodId=${evalPeriodId}, evalCompanyId=${evalCompanyId}, evalEvaluatorType=${evalEvaluatorType})}"
+                 th:text="${i + 1}">1</a>
+              <span th:if="${i == evaluations.number}" th:text="${i + 1}">1</span>
+            </span>
+            <a th:if="${evaluations.hasNext()}" 
+               th:href="@{/admin/statistics(regPage=${registrations.number}, regSize=${registrations.size}, regKeyword=${regKeyword}, regPeriodId=${regPeriodId}, regCompanyId=${regCompanyId}, regStatus=${regStatus}, evalPage=${evaluations.number + 1}, evalSize=${evaluations.size}, evalKeyword=${evalKeyword}, evalPeriodId=${evalPeriodId}, evalCompanyId=${evalCompanyId}, evalEvaluatorType=${evalEvaluatorType})}"
+               class="pagination-link">Sau »</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary Statistics -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>Tổng kết</h2>
+        </div>
+        <div class="summary-grid">
+          <div class="summary-card">
+            <h3>Tỷ lệ duyệt</h3>
+            <div class="summary-value">
+              <span th:if="${registrations.totalElements > 0 && approvalRate != null}"
+                    th:text="${#numbers.formatDecimal(approvalRate, 1, 2)}">
+                0
+              </span>
+              <span th:if="${registrations.totalElements == 0 || approvalRate == null}">0</span>
+              <span>%</span>
+            </div>
+            <p th:text="${approvedCount + ' / ' + registrations.totalElements}">
+              0 / 0
+            </p>
+          </div>
+
+          <div class="summary-card">
+            <h3>Điểm trung bình</h3>
+            <div class="summary-value">
+              <span th:if="${evaluations.totalElements > 0 && averageScore != null}"
+                    th:text="${#numbers.formatDecimal(averageScore, 1, 2)}">
+                0.0
+              </span>
+              <span th:if="${evaluations.totalElements == 0 || averageScore == null}">N/A</span>
+            </div>
+            <p th:text="${'Từ ' + evaluations.totalElements + ' đánh giá'}">
+              Từ 0 đánh giá
+            </p>
+          </div>
+
+          <div class="summary-card">
+            <h3>Sinh viên đã đánh giá</h3>
+            <div class="summary-value">
+              <span th:text="${evaluatedStudentsCount}">0</span>
+            </div>
+            <p th:text="${'Trên tổng ' + #lists.size(students) + ' sinh viên'}">
+              Trên tổng 0 sinh viên
+            </p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script th:src="@{/js/app.js}"></script>
+  <style>
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1.5rem;
+      margin-top: 1rem;
+    }
+
+    .summary-card {
+      background: white;
+      border-radius: 8px;
+      padding: 1.5rem;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+
+    .summary-card h3 {
+      margin: 0 0 1rem 0;
+      color: var(--text-dark);
+      font-size: 1rem;
+    }
+
+    .summary-value {
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: var(--primary-color);
+      margin-bottom: 0.5rem;
+    }
+
+    .summary-card p {
+      margin: 0;
+      color: var(--text-light);
+      font-size: 0.9rem;
+    }
+
+    .filter-form {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 8px;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: flex-end;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      min-width: 150px;
+      flex: 1;
+    }
+
+    .filter-group label {
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-bottom: 0.5rem;
+      color: var(--text-dark);
+    }
+
+    .filter-group input,
+    .filter-group select {
+      padding: 0.5rem;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 0.875rem;
+    }
+
+    .filter-actions {
+      display: flex;
+      gap: 0.5rem;
+      align-items: flex-end;
+    }
+
+    .filter-actions .btn {
+      padding: 0.5rem 1rem;
+      border: none;
+      border-radius: 24px;
+      cursor: pointer;
+      font-size: 0.875rem;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .btn-primary {
+      background: var(--primary-color);
+      color: white;
+    }
+
+    .btn-secondary {
+      background: #6c757d;
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-color-dark);
+    }
+
+    .btn-secondary:hover {
+      background: #5a6268;
+    }
+
+    .pagination-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 1rem;
+      padding: 1rem;
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .pagination-info {
+      color: var(--text-light);
+      font-size: 0.875rem;
+    }
+
+    .pagination {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .pagination-link {
+      padding: 0.5rem 1rem;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      text-decoration: none;
+      color: var(--text-dark);
+      font-size: 0.875rem;
+    }
+
+    .pagination-link:hover {
+      background: #f8f9fa;
+    }
+
+    .pagination-link.active {
+      background: var(--primary-color);
+      color: white;
+      border-color: var(--primary-color);
+    }
+
+    .pagination-link.active span {
+      color: white;
+    }
+
+    .section-subtitle {
+      font-size: 0.875rem;
+      color: var(--text-light);
+      margin-top: 0.5rem;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 1.5rem;
+    }
+
+    .section-header > div:first-child {
+      flex: 1;
+    }
+
+    .btn-export {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.5rem;
+      background: linear-gradient(135deg, var(--success) 0%, #00a085 100%);
+      color: white;
+      text-decoration: none;
+      border-radius: 24px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(0, 184, 148, 0.25);
+      border: none;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-export::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      transform: translate(-50%, -50%);
+      transition: width 0.5s, height 0.5s;
+    }
+
+    .btn-export:hover::before {
+      width: 250px;
+      height: 250px;
+    }
+
+    .btn-export:hover {
+      background: linear-gradient(135deg, #00a085 0%, #008f77 100%);
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 6px 18px rgba(0, 184, 148, 0.35);
+    }
+
+    .btn-export:active {
+      transform: translateY(-1px) scale(0.98);
+    }
+
+    .btn-export i {
+      font-size: 1rem;
+    }
+
+    .score-table {
+      font-size: 0.9rem;
+    }
+
+    .score-table th {
+      background: #f8f9fa;
+      font-weight: 600;
+    }
+  </style>
+</body>
+</html>

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Dashboard Sinh viên')}"></head>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <h1>Dashboard</h1>
+        <div class="user-info">
+          <span th:text="${student.user.name}">Tên sinh viên</span>
+          <a th:href="@{/logout}" class="btn-logout">
+            <i class="fas fa-right-from-bracket"></i> Đăng xuất
+          </a>
+        </div>
+      </div>
+
+      <div th:if="${success}" class="alert alert-success">
+        <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+      </div>
+      <div th:if="${error}" class="alert alert-error">
+        <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+      </div>
+
+      <!-- Stats Cards -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon" style="background: var(--primary-color);">
+            <i class="fas fa-building"></i>
+          </div>
+          <div class="stat-info">
+            <h3 th:text="${#lists.size(registrations)}">0</h3>
+            <p>Đơn đăng ký</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon" style="background: var(--success);">
+            <i class="fas fa-tasks"></i>
+          </div>
+          <div class="stat-info">
+            <h3 th:text="${#lists.size(progress)}">0</h3>
+            <p>Nhật ký thực tập</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon" style="background: var(--warning);">
+            <i class="fas fa-file-alt"></i>
+          </div>
+          <div class="stat-info">
+            <h3 th:text="${#lists.size(reports)}">0</h3>
+            <p>Báo cáo đã nộp</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon" style="background: var(--info);">
+            <i class="fas fa-star"></i>
+          </div>
+          <div class="stat-info">
+            <h3 th:text="${#lists.size(evaluations)}">0</h3>
+            <p>Đánh giá</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Registrations -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>Đơn đăng ký gần đây</h2>
+          <a th:href="@{/student/periods}" class="btn-primary">Đăng ký mới</a>
+        </div>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Công ty</th>
+                <th>Trạng thái</th>
+                <th>Ngày đăng ký</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:if="${#lists.isEmpty(registrations)}">
+                <td colspan="4" style="text-align: center; padding: 2rem; color: var(--text-light);">
+                  Chưa có đơn đăng ký nào
+                </td>
+              </tr>
+              <tr th:each="reg : ${registrations}">
+                <td th:text="${reg.company.name}">Tên công ty</td>
+                <td>
+                  <span class="badge" th:classappend="${reg.status == T(org.internshipmanagement.model.InternshipRegistration$RegistrationStatus).APPROVED} ? 'badge-success' : 
+                                                       (${reg.status == T(org.internshipmanagement.model.InternshipRegistration$RegistrationStatus).REJECTED} ? 'badge-danger' : 'badge-warning')"
+                      th:text="${reg.status}">PENDING</span>
+                </td>
+                <td th:text="${reg.createdAt != null ? #temporals.format(reg.createdAt, 'dd/MM/yyyy') : 'N/A'}">01/01/2024</td>
+                <td>
+                  <a th:href="@{/student/periods}" class="btn-sm btn-primary">Xem chi tiết</a>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Report Periods to Submit -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>Đợt báo cáo cần nộp</h2>
+          <a th:href="@{/student/upload-report}" class="btn-primary">Nộp báo cáo</a>
+        </div>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tên đợt</th>
+                <th>Số thứ tự</th>
+                <th>Loại báo cáo</th>
+                <th>Hạn nộp</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:if="${reportPeriods == null || #lists.isEmpty(reportPeriods)}">
+                <td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-light);">
+                  Chưa có đợt báo cáo nào cần nộp
+                </td>
+              </tr>
+              <tr th:each="rp : ${reportPeriods}">
+                <td th:text="${rp.name}">Báo cáo tuần 1</td>
+                <td>
+                  <span th:text="${'Đợt ' + rp.sequenceNumber}" style="font-weight: bold;">Đợt 1</span>
+                </td>
+                <td>
+                  <span class="badge badge-info" th:text="${rp.reportType != null ? rp.reportType : 'N/A'}">
+                    Loại báo cáo
+                  </span>
+                </td>
+                <td>
+                  <span th:if="${rp.submissionEnd != null}"
+                        th:text="${#temporals.format(rp.submissionEnd, 'dd/MM/yyyy')}">
+                    31/12/2024
+                  </span>
+                  <span th:if="${rp.submissionEnd == null}">Chưa có</span>
+                </td>
+                <td>
+                  <span class="badge badge-success" th:if="${rp.active}">Đang mở</span>
+                  <span class="badge badge-danger" th:if="${!rp.active}">Đã đóng</span>
+                </td>
+                <td>
+                  <a th:href="@{/student/upload-report}" class="btn-sm btn-primary">
+                    <i class="fas fa-upload"></i> Nộp báo cáo
+                  </a>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Recent Progress -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>Nhật ký thực tập gần đây</h2>
+          <a th:href="@{/student/progress}" class="btn-primary">Thêm nhật ký</a>
+        </div>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tuần</th>
+                <th>Ngày</th>
+                <th>Nội dung</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:if="${#lists.isEmpty(progress)}">
+                <td colspan="4" style="text-align: center; padding: 2rem; color: var(--text-light);">
+                  Chưa có nhật ký nào
+                </td>
+              </tr>
+              <tr th:each="p : ${progress}">
+                <td th:text="${'Tuần ' + p.week}">Tuần 1</td>
+                <td th:text="${#temporals.format(p.progressDate, 'dd/MM/yyyy')}">01/01/2024</td>
+                <td th:text="${#strings.abbreviate(p.content, 50)}">Nội dung nhật ký...</td>
+                <td>
+                  <a th:href="@{/student/progress}" class="btn-sm btn-primary">Xem chi tiết</a>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Recent Reports -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>Báo cáo đã nộp</h2>
+          <a th:href="@{/student/upload-report}" class="btn-primary">Nộp báo cáo</a>
+        </div>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Loại báo cáo</th>
+                <th>Tiêu đề</th>
+                <th>Ngày nộp</th>
+                <th>Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:if="${#lists.isEmpty(reports)}">
+                <td colspan="4" style="text-align: center; padding: 2rem; color: var(--text-light);">
+                  Chưa có báo cáo nào
+                </td>
+              </tr>
+              <tr th:each="report : ${reports}">
+                <td th:text="${report.reportType}">GIỮA KỲ</td>
+                <td th:text="${report.title}">Tiêu đề báo cáo</td>
+                <td th:text="${report.createdAt != null ? #temporals.format(report.createdAt, 'dd/MM/yyyy') : 'N/A'}">01/01/2024</td>
+                <td>
+                  <span class="badge badge-success" th:if="${report.status == T(org.internshipmanagement.model.Report$ReportStatus).APPROVED}">Đã duyệt</span>
+                  <span class="badge badge-warning" th:if="${report.status == T(org.internshipmanagement.model.Report$ReportStatus).SUBMITTED}">Đã nộp</span>
+                  <span class="badge badge-info" th:if="${report.status == T(org.internshipmanagement.model.Report$ReportStatus).REVIEWED}">Đang xem xét</span>
+                  <span class="badge badge-danger" th:if="${report.status == T(org.internshipmanagement.model.Report$ReportStatus).REJECTED}">Từ chối</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script th:src="@{/js/app.js}"></script>
+</body>
+</html>
+

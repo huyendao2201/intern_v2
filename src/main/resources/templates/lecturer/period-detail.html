@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Chi tiết đợt thực tập')}"></head>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <div class="header-content">
+          <div>
+            <a th:href="@{/lecturer/periods}" class="btn-secondary" style="margin-bottom: 1rem; display: inline-block;">
+              <i class="fas fa-arrow-left"></i> Quay lại danh sách
+            </a>
+            <h1 th:text="${period != null ? period.name : 'Chi tiết đợt thực tập'}">Chi tiết đợt thực tập</h1>
+          </div>
+        </div>
+      </div>
+
+      <div th:if="${success}" class="alert alert-success">
+        <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+      </div>
+      <div th:if="${error}" class="alert alert-error">
+        <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+      </div>
+
+      <!-- Period Info -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>Thông tin đợt thực tập</h2>
+        </div>
+        <div class="card">
+          <div class="period-info-grid">
+            <div class="info-row">
+              <span class="info-label">Thời gian thực tập:</span>
+              <span class="info-value" th:if="${period.startDate != null && period.endDate != null}"
+                    th:text="${#temporals.format(period.startDate, 'dd/MM/yyyy') + ' - ' + #temporals.format(period.endDate, 'dd/MM/yyyy')}">
+                01/01/2024 - 31/01/2024
+              </span>
+              <span class="info-value" th:if="${period.startDate == null || period.endDate == null}">
+                Chưa thiết lập
+              </span>
+            </div>
+            <div class="info-row" th:if="${period.registrationStart != null && period.registrationEnd != null}">
+              <span class="info-label">Thời gian đăng ký:</span>
+              <span class="info-value" th:text="${#temporals.format(period.registrationStart, 'dd/MM/yyyy') + ' - ' + #temporals.format(period.registrationEnd, 'dd/MM/yyyy')}">
+                01/01/2024 - 31/01/2024
+              </span>
+            </div>
+            <div class="info-row" th:if="${period.reportDeadline != null}">
+              <span class="info-label">Hạn nộp báo cáo:</span>
+              <span class="info-value" th:text="${#temporals.format(period.reportDeadline, 'dd/MM/yyyy')}">
+                31/01/2024
+              </span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">Trạng thái:</span>
+              <span class="badge" 
+                    th:classappend="${period.active} ? 'badge-success' : 'badge-secondary'"
+                    th:text="${period.active} ? 'Đang hoạt động' : 'Đã tắt'">
+                Trạng thái
+              </span>
+            </div>
+            <div class="info-row" th:if="${period.description}">
+              <span class="info-label">Mô tả:</span>
+              <span class="info-value" th:text="${period.description}">Mô tả</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Students List -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>Danh sách sinh viên (<span th:text="${students != null ? #lists.size(students) : 0}">0</span>)</h2>
+        </div>
+
+        <div th:if="${students == null || #lists.isEmpty(students)}" class="empty-state">
+          <i class="fas fa-user-graduate fa-3x"></i>
+          <p>Chưa có sinh viên nào đăng ký đợt thực tập này</p>
+        </div>
+
+        <div th:if="${students != null && !#lists.isEmpty(students)}" class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Mã SV</th>
+                <th>Họ tên</th>
+                <th>Lớp</th>
+                <th>Số điện thoại</th>
+                <th>Công ty thực tập</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="student : ${students}">
+                <td>
+                  <strong th:text="${student.studentCode ?: 'N/A'}">SV001</strong>
+                </td>
+                <td th:text="${student.user?.fullName ?: 'N/A'}">Nguyễn Văn A</td>
+                <td th:text="${student.className ?: 'N/A'}">Lớp</td>
+                <td th:text="${student.phone ?: 'N/A'}">0123456789</td>
+                <td>
+                  <span th:if="${student.id != null and studentCompanyMap != null}">
+                    <span th:if="${studentCompanyMap[student.id] != null}" 
+                          th:text="${studentCompanyMap[student.id].name}">Tên công ty</span>
+                    <span th:if="${studentCompanyMap[student.id] == null}">Chưa có</span>
+                  </span>
+                  <span th:if="${student.id == null or studentCompanyMap == null}">Chưa có</span>
+                </td>
+                <td>
+                  <a th:if="${student.id != null}"
+                     th:href="@{/lecturer/evaluate/{id}(id=${student.id})}" 
+                     class="btn-sm btn-primary">
+                    <i class="fas fa-star"></i> Chấm điểm
+                  </a>
+                  <span th:if="${student.id == null}" class="text-muted">N/A</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Report Periods Section -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>Quản lý đợt báo cáo</h2>
+        </div>
+
+        <!-- Create Report Period Form -->
+        <div class="card" style="margin-bottom: 2rem;">
+          <h3 style="margin-bottom: 1rem;">Tạo đợt báo cáo mới</h3>
+          <form th:if="${period.id != null}" 
+                th:action="@{'/lecturer/periods/' + ${period.id} + '/report-periods'}" 
+                method="post" class="form">
+            <div class="form-group">
+              <label for="name">Tên đợt báo cáo <span class="required">*</span></label>
+              <input type="text" id="name" name="name" class="form-control" 
+                     placeholder="Ví dụ: Báo cáo tuần 1, Báo cáo giữa kỳ..." required>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="sequenceNumber">Số thứ tự đợt <span class="required">*</span></label>
+                <input type="number" id="sequenceNumber" name="sequenceNumber" class="form-control" 
+                       min="1" required>
+                <small class="form-text">Số thứ tự để sắp xếp các đợt báo cáo (1, 2, 3...)</small>
+              </div>
+
+              <div class="form-group">
+                <label for="reportType">Loại báo cáo <span class="required">*</span></label>
+                <select id="reportType" name="reportType" class="form-control" required>
+                  <option value="">-- Chọn loại báo cáo --</option>
+                  <option value="WEEKLY">Báo cáo tuần</option>
+                  <option value="FINAL">Báo cáo cuối kỳ</option>
+                  <option value="CONFIRMATION_LETTER">Giấy xác nhận thực tập</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="submissionStart">Ngày bắt đầu nộp <span class="required">*</span></label>
+                <input type="date" id="submissionStart" name="submissionStart" class="form-control" required>
+              </div>
+
+              <div class="form-group">
+                <label for="submissionEnd">Ngày kết thúc nộp <span class="required">*</span></label>
+                <input type="date" id="submissionEnd" name="submissionEnd" class="form-control" required>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="description">Mô tả (tùy chọn)</label>
+              <textarea id="description" name="description" class="form-control" rows="3" 
+                        placeholder="Mô tả về đợt báo cáo này..."></textarea>
+            </div>
+
+            <div class="form-group">
+              <label>
+                <input type="checkbox" name="active" value="true" checked> Kích hoạt đợt báo cáo
+              </label>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">
+                <i class="fas fa-plus"></i> Tạo đợt báo cáo
+              </button>
+              <button type="reset" class="btn-secondary">
+                <i class="fas fa-redo"></i> Làm mới
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Report Periods List -->
+        <div class="table-container">
+          <h3 style="margin-bottom: 1rem;">Danh sách đợt báo cáo (<span th:text="${reportPeriods != null ? #lists.size(reportPeriods) : 0}">0</span>)</h3>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tên đợt</th>
+                <th>Số thứ tự</th>
+                <th>Loại báo cáo</th>
+                <th>Thời gian nộp</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:if="${reportPeriods == null || #lists.isEmpty(reportPeriods)}">
+                <td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-light);">
+                  Chưa có đợt báo cáo nào
+                </td>
+              </tr>
+              <tr th:each="rp : ${reportPeriods}">
+                <td th:text="${rp.name}">Tên đợt</td>
+                <td th:text="${'Đợt ' + rp.sequenceNumber}" style="font-weight: bold;">Đợt 1</td>
+                <td>
+                  <span class="badge badge-info" th:if="${rp.reportType != null && rp.reportType.name() == 'WEEKLY'}">
+                    Báo cáo tuần
+                  </span>
+                  <span class="badge badge-primary" th:if="${rp.reportType != null && rp.reportType.name() == 'FINAL'}">
+                    Báo cáo cuối kỳ
+                  </span>
+                  <span class="badge badge-secondary" th:if="${rp.reportType != null && rp.reportType.name() == 'CONFIRMATION_LETTER'}">
+                    Giấy xác nhận
+                  </span>
+                </td>
+                <td>
+                  <span th:if="${rp.submissionStart != null && rp.submissionEnd != null}"
+                        th:text="${#temporals.format(rp.submissionStart, 'dd/MM/yyyy') + ' - ' + #temporals.format(rp.submissionEnd, 'dd/MM/yyyy')}">
+                    01/01/2024 - 31/01/2024
+                  </span>
+                  <span th:if="${rp.submissionStart == null || rp.submissionEnd == null}">Chưa thiết lập</span>
+                </td>
+                <td>
+                  <span class="badge badge-success" th:if="${rp.active}">Đang hoạt động</span>
+                  <span class="badge badge-danger" th:if="${!rp.active}">Đã tắt</span>
+                </td>
+                <td>
+                  <div class="action-buttons">
+                    <a th:if="${rp.id != null}"
+                       th:href="@{'/lecturer/report-periods/' + ${rp.id} + '/reports'}" 
+                       class="btn-sm btn-info">
+                      <i class="fas fa-eye"></i> Xem chi tiết
+                    </a>
+                    <button type="button" class="btn-sm btn-primary" 
+                            th:if="${rp.id != null}"
+                            th:onclick="'editReportPeriod(' + ${rp.id} + ')'">
+                      <i class="fas fa-edit"></i> Sửa
+                    </button>
+                    <form th:if="${period.id != null && rp.id != null}"
+                          th:action="@{'/lecturer/periods/' + ${period.id} + '/report-periods/' + ${rp.id} + '/delete'}" 
+                          method="post" 
+                          style="display: block; width: 100%;"
+                          onsubmit="return confirm('Bạn có chắc chắn muốn xóa đợt báo cáo này?');">
+                      <button type="submit" class="btn-sm btn-danger" style="width: 100%;">
+                        <i class="fas fa-trash"></i> Xóa
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script th:src="@{/js/app.js}"></script>
+  <style>
+    .period-info-grid {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .info-row {
+      display: grid;
+      grid-template-columns: 200px 1fr;
+      gap: 1rem;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .info-row:last-child {
+      border-bottom: none;
+    }
+
+    .info-label {
+      font-weight: 600;
+      color: var(--text-dark);
+    }
+
+    .info-value {
+      color: var(--text-medium);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .action-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      align-items: flex-start;
+    }
+
+    .action-buttons a,
+    .action-buttons button {
+      width: 100%;
+      min-width: 120px;
+    }
+
+    .action-buttons form {
+      width: 100%;
+      min-width: 120px;
+      margin: 0;
+    }
+
+    .action-buttons .btn-sm {
+      width: 100%;
+      justify-content: center;
+    }
+
+    .btn-sm.btn-info {
+      background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+      color: var(--white);
+      box-shadow: 0 4px 12px rgba(23, 162, 184, 0.3);
+    }
+
+    .btn-sm.btn-info:hover {
+      background: linear-gradient(135deg, #138496 0%, #117a8b 100%);
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 6px 20px rgba(23, 162, 184, 0.4);
+    }
+
+    @media (max-width: 768px) {
+      .info-row {
+        grid-template-columns: 1fr;
+      }
+
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+
+      .action-buttons {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+
+      .action-buttons a,
+      .action-buttons button,
+      .action-buttons form {
+        flex: 1;
+        min-width: auto;
+      }
+    }
+  </style>
+</body>
+</html>
+

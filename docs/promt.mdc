@@ -1,0 +1,289 @@
+Hãy tạo ứng dụng Spring Boot 3.5.7 (Java 21) sử dụng mô hình MVC với Thymeleaf làm giao diện,
+PostgreSQL làm cơ sở dữ liệu, và Google OAuth2 để đăng nhập (không có đăng ký tài khoản thường và không sử dụng JWT).
+
+Hệ thống gồm 4 vai trò: Sinh viên, Giảng viên, Công ty, Khoa/Quản trị.
+
+Cần triển khai đầy đủ các chức năng sau:ss
+
+Sinh viên đăng ký công ty thực tập tốt nghiệp, tra cứu đơn vị thực tập.
+
+Giảng viên/Công ty cung cấp thông tin công ty nhận thực tập.
+
+Xét duyệt của Khoa về danh sách công ty.
+
+Quản lý tiến độ thực hiện của sinh viên.
+
+Sinh viên nộp file báo cáo và giấy xác nhận.
+
+Chấm điểm hướng dẫn (Giảng viên & Công ty).
+
+Thống kê, báo cáo, xuất bảng điểm và danh sách sinh viên thực tập.
+
+Tuân thủ mô hình MVC (Model–View–Controller), sử dụng @Valid, @Slf4j, GlobalExceptionHandler,
+và tạo view bằng Thymeleaf + Bootstrap 5, có layout, sidebar, và responsive.
+Phần giao dịện đã được cung cấp săn ở folder frontend hãy lấy ra và sử dụng.
+
+Các chức năng cần thực hiện :
+DANH SÁCH CHỨC NĂNG HỆ THỐNG QUẢN LÝ THỰC TẬP TỐT NGHIỆP
+🧑‍🎓 I. Chức năng cho Sinh viên
+1️⃣ Đăng ký công ty thực tập tốt nghiệp
+Mục	Mô tả chi tiết
+Mục tiêu	Cho phép sinh viên chọn công ty muốn thực tập trong kỳ hiện tại.
+Luồng nghiệp vụ	1️⃣ Sinh viên đăng nhập bằng Google → 2️⃣ Vào danh sách công ty đã được Khoa duyệt → 3️⃣ Chọn công ty muốn đăng ký → 4️⃣ Gửi yêu cầu đăng ký → 5️⃣ Hệ thống tạo InternshipRegistration (Pending).
+Input	- ID công ty
+- Ghi chú (optional)
+Output	Thông báo “Đăng ký thành công / đang chờ duyệt”.
+DB liên quan	student, company, internship_registration, internship_period
+Giao diện (UI)	/student/companies – Bảng danh sách + nút “Đăng ký”
+Ghi chú kỹ thuật	Khi công ty hoặc khoa duyệt → status = Approved, sinh viên chính thức được nhận.
+2️⃣ Tra cứu danh sách đơn vị thực tập
+Mục	Mô tả chi tiết
+Mục tiêu	Giúp sinh viên xem danh sách công ty đang tuyển hoặc đã được khoa phê duyệt.
+Luồng nghiệp vụ	1️⃣ Sinh viên truy cập “Danh sách công ty” → 2️⃣ Hệ thống hiển thị các công ty có trạng thái “Approved” → 3️⃣ Có thể lọc theo ngành nghề, vị trí, địa điểm.
+Input	Từ khóa tìm kiếm, ngành, địa chỉ
+Output	Danh sách công ty (tên, lĩnh vực, liên hệ, trạng thái)
+DB liên quan	company, internship_posting
+Giao diện (UI)	/student/companies – Có thanh tìm kiếm & bộ lọc
+Ghi chú kỹ thuật	Có thể phân trang (Page<T>) bằng Spring Data JPA.
+3️⃣ Quản lý tiến độ thực hiện (Internship Progress)
+
+| Mục tiêu | Sinh viên ghi chép nội dung công việc thực tập hằng tuần. |
+| Luồng nghiệp vụ | 1️⃣ Sinh viên vào “Nhật ký thực tập” → 2️⃣ Thêm nội dung từng tuần → 3️⃣ Công ty/giảng viên xác nhận. |
+| Input | Tuần, mô tả hoạt động, file minh chứng (nếu có). |
+| Output | Danh sách tiến độ đã ghi, trạng thái “Đã xác nhận / Chờ xác nhận”. |
+| DB liên quan | internship_progress, student, lecturer, company |
+| UI | /student/progress |
+| Ghi chú kỹ thuật | Có thể thêm upload file (PDF, hình ảnh). |
+
+4️⃣ Nộp file báo cáo & giấy xác nhận
+
+| Mục tiêu | Cho phép sinh viên nộp báo cáo cuối kỳ và giấy xác nhận thực tập. |
+| Luồng nghiệp vụ | 1️⃣ Chọn kỳ thực tập → 2️⃣ Upload file (báo cáo, giấy xác nhận) → 3️⃣ Hệ thống lưu vào report table. |
+| Input | File (PDF, DOCX), loại file (Weekly, Final, ConfirmationLetter). |
+| Output | Thông báo “Nộp thành công” + trạng thái file. |
+| DB liên quan | report, internship_period, student |
+| UI | /student/upload-report |
+| Ghi chú kỹ thuật | File lưu trong /uploads/reports/{studentId}/. |
+
+5️⃣ Xem kết quả & điểm đánh giá
+
+| Mục tiêu | Sinh viên xem điểm & nhận xét từ giảng viên và công ty. |
+| Input | StudentID (qua session) |
+| Output | Điểm trung bình, nhận xét, phản hồi. |
+| DB liên quan | evaluation, student, company, lecturer |
+| UI | /student/evaluation |
+| Ghi chú kỹ thuật | Có thể tính điểm trung bình: (scoreLecturer + scoreCompany) / 2. |
+
+👨‍🏫 II. Chức năng cho Giảng viên
+1️⃣ Cung cấp thông tin công ty liên kết
+
+| Mục tiêu | Giảng viên khai báo công ty có thể tiếp nhận sinh viên. |
+| Luồng nghiệp vụ | 1️⃣ Giảng viên điền form thông tin công ty → 2️⃣ Gửi lên hệ thống → 3️⃣ Khoa duyệt. |
+| Input | Tên công ty, ngành nghề, người liên hệ, email, địa chỉ. |
+| Output | Công ty mới ở trạng thái “Pending”. |
+| DB liên quan | company, lecturer |
+| UI | /lecturer/company-form |
+| Ghi chú kỹ thuật | Sau khi khoa duyệt → approval_status = Approved. |
+
+2️⃣ Theo dõi sinh viên phụ trách
+
+| Mục tiêu | Xem danh sách sinh viên mà giảng viên đang hướng dẫn. |
+| Luồng nghiệp vụ | 1️⃣ Vào trang “Sinh viên hướng dẫn” → 2️⃣ Xem trạng thái báo cáo, nhật ký, điểm. |
+| Output | Bảng danh sách sinh viên: tên, công ty, tiến độ, điểm. |
+| DB liên quan | student, internship_registration, progress, evaluation |
+| UI | /lecturer/student-list |
+
+3️⃣ Chấm điểm hướng dẫn
+
+| Mục tiêu | Giảng viên chấm điểm cho sinh viên theo tiêu chí. |
+| Input | Tiêu chí: kỹ năng, thái độ, kết quả công việc, điểm tổng. |
+| Output | Lưu vào bảng evaluation. |
+| DB liên quan | evaluation, student, lecturer |
+| UI | /lecturer/evaluate/{studentId} |
+| Ghi chú kỹ thuật | Có thể thêm JSON field để lưu điểm từng tiêu chí. |
+
+🏢 III. Chức năng cho Công ty
+1️⃣ Cung cấp thông tin công ty nhận thực tập
+
+| Mục tiêu | Đăng ký hoặc cập nhật thông tin công ty lên hệ thống. |
+| Luồng nghiệp vụ | 1️⃣ Công ty đăng nhập → 2️⃣ Nhập thông tin doanh nghiệp → 3️⃣ Gửi duyệt. |
+| Input | Tên, ngành nghề, địa chỉ, liên hệ, người đại diện. |
+| DB liên quan | company |
+| UI | /company/profile |
+
+2️⃣ Duyệt đơn đăng ký thực tập
+
+| Mục tiêu | Xem và phê duyệt sinh viên đăng ký vào công ty. |
+| Luồng nghiệp vụ | 1️⃣ Công ty xem danh sách sinh viên → 2️⃣ Chấp nhận / Từ chối → 3️⃣ Hệ thống cập nhật status. |
+| Input | ID sinh viên, trạng thái duyệt. |
+| DB liên quan | internship_registration |
+| UI | /company/student-requests |
+
+3️⃣ Chấm điểm thực tập sinh
+
+| Mục tiêu | Đánh giá sinh viên cuối kỳ (kỹ năng, thái độ, kết quả). |
+| Input | Điểm số, nhận xét. |
+| Output | Lưu vào evaluation (role = COMPANY). |
+| UI | /company/evaluate/{studentId} |
+
+🏫 IV. Chức năng cho Khoa / Quản trị viên
+1️⃣ Xét duyệt công ty đăng ký
+
+| Mục tiêu | Quản trị xem danh sách công ty pending để phê duyệt. |
+| Input | CompanyID, trạng thái duyệt. |
+| Output | approval_status = Approved / Rejected |
+| UI | /admin/company-approval |
+| DB liên quan | company |
+
+2️⃣ Quản lý kỳ thực tập
+
+| Mục tiêu | Mở / đóng kỳ thực tập, thiết lập thời gian đăng ký, hạn nộp báo cáo. |
+| Input | Tên kỳ, ngày bắt đầu, kết thúc, mô tả. |
+| Output | Thêm/sửa trong internship_period. |
+| UI | /admin/internship-periods |
+
+3️⃣ Thống kê & Báo cáo
+
+| Mục tiêu | Tổng hợp dữ liệu để xuất Excel/PDF. |
+| Chức năng chi tiết |
+
+Danh sách sinh viên thực tập theo công ty / giảng viên.
+
+Tỷ lệ hoàn thành, điểm trung bình.
+
+Bảng điểm thực tập theo mẫu Bộ GD. |
+| DB liên quan | student, company, evaluation, internship_registration |
+| UI | /admin/statistics |
+| Output | File .xlsx hoặc .pdf |
+| Ghi chú kỹ thuật | Có thể dùng thư viện Apache POI hoặc iTextPDF. |DANH SÁCH CHỨC NĂNG HỆ THỐNG QUẢN LÝ THỰC TẬP TỐT NGHIỆP
+🧑‍🎓 I. Chức năng cho Sinh viên
+1️⃣ Đăng ký công ty thực tập tốt nghiệp
+Mục	Mô tả chi tiết
+Mục tiêu	Cho phép sinh viên chọn công ty muốn thực tập trong kỳ hiện tại.
+Luồng nghiệp vụ	1️⃣ Sinh viên đăng nhập bằng Google → 2️⃣ Vào danh sách công ty đã được Khoa duyệt → 3️⃣ Chọn công ty muốn đăng ký → 4️⃣ Gửi yêu cầu đăng ký → 5️⃣ Hệ thống tạo InternshipRegistration (Pending).
+Input	- ID công ty
+- Ghi chú (optional)
+Output	Thông báo “Đăng ký thành công / đang chờ duyệt”.
+DB liên quan	student, company, internship_registration, internship_period
+Giao diện (UI)	/student/companies – Bảng danh sách + nút “Đăng ký”
+Ghi chú kỹ thuật	Khi công ty hoặc khoa duyệt → status = Approved, sinh viên chính thức được nhận.
+2️⃣ Tra cứu danh sách đơn vị thực tập
+Mục	Mô tả chi tiết
+Mục tiêu	Giúp sinh viên xem danh sách công ty đang tuyển hoặc đã được khoa phê duyệt.
+Luồng nghiệp vụ	1️⃣ Sinh viên truy cập “Danh sách công ty” → 2️⃣ Hệ thống hiển thị các công ty có trạng thái “Approved” → 3️⃣ Có thể lọc theo ngành nghề, vị trí, địa điểm.
+Input	Từ khóa tìm kiếm, ngành, địa chỉ
+Output	Danh sách công ty (tên, lĩnh vực, liên hệ, trạng thái)
+DB liên quan	company, internship_posting
+Giao diện (UI)	/student/companies – Có thanh tìm kiếm & bộ lọc
+Ghi chú kỹ thuật	Có thể phân trang (Page<T>) bằng Spring Data JPA.
+3️⃣ Quản lý tiến độ thực hiện (Internship Progress)
+
+| Mục tiêu | Sinh viên ghi chép nội dung công việc thực tập hằng tuần. |
+| Luồng nghiệp vụ | 1️⃣ Sinh viên vào “Nhật ký thực tập” → 2️⃣ Thêm nội dung từng tuần → 3️⃣ Công ty/giảng viên xác nhận. |
+| Input | Tuần, mô tả hoạt động, file minh chứng (nếu có). |
+| Output | Danh sách tiến độ đã ghi, trạng thái “Đã xác nhận / Chờ xác nhận”. |
+| DB liên quan | internship_progress, student, lecturer, company |
+| UI | /student/progress |
+| Ghi chú kỹ thuật | Có thể thêm upload file (PDF, hình ảnh). |
+
+4️⃣ Nộp file báo cáo & giấy xác nhận
+
+| Mục tiêu | Cho phép sinh viên nộp báo cáo cuối kỳ và giấy xác nhận thực tập. |
+| Luồng nghiệp vụ | 1️⃣ Chọn kỳ thực tập → 2️⃣ Upload file (báo cáo, giấy xác nhận) → 3️⃣ Hệ thống lưu vào report table. |
+| Input | File (PDF, DOCX), loại file (Weekly, Final, ConfirmationLetter). |
+| Output | Thông báo “Nộp thành công” + trạng thái file. |
+| DB liên quan | report, internship_period, student |
+| UI | /student/upload-report |
+| Ghi chú kỹ thuật | File lưu trong /uploads/reports/{studentId}/. |
+
+5️⃣ Xem kết quả & điểm đánh giá
+
+| Mục tiêu | Sinh viên xem điểm & nhận xét từ giảng viên và công ty. |
+| Input | StudentID (qua session) |
+| Output | Điểm trung bình, nhận xét, phản hồi. |
+| DB liên quan | evaluation, student, company, lecturer |
+| UI | /student/evaluation |
+| Ghi chú kỹ thuật | Có thể tính điểm trung bình: (scoreLecturer + scoreCompany) / 2. |
+
+👨‍🏫 II. Chức năng cho Giảng viên
+1️⃣ Cung cấp thông tin công ty liên kết
+
+| Mục tiêu | Giảng viên khai báo công ty có thể tiếp nhận sinh viên. |
+| Luồng nghiệp vụ | 1️⃣ Giảng viên điền form thông tin công ty → 2️⃣ Gửi lên hệ thống → 3️⃣ Khoa duyệt. |
+| Input | Tên công ty, ngành nghề, người liên hệ, email, địa chỉ. |
+| Output | Công ty mới ở trạng thái “Pending”. |
+| DB liên quan | company, lecturer |
+| UI | /lecturer/company-form |
+| Ghi chú kỹ thuật | Sau khi khoa duyệt → approval_status = Approved. |
+
+2️⃣ Theo dõi sinh viên phụ trách
+
+| Mục tiêu | Xem danh sách sinh viên mà giảng viên đang hướng dẫn. |
+| Luồng nghiệp vụ | 1️⃣ Vào trang “Sinh viên hướng dẫn” → 2️⃣ Xem trạng thái báo cáo, nhật ký, điểm. |
+| Output | Bảng danh sách sinh viên: tên, công ty, tiến độ, điểm. |
+| DB liên quan | student, internship_registration, progress, evaluation |
+| UI | /lecturer/student-list |
+
+3️⃣ Chấm điểm hướng dẫn
+
+| Mục tiêu | Giảng viên chấm điểm cho sinh viên theo tiêu chí. |
+| Input | Tiêu chí: kỹ năng, thái độ, kết quả công việc, điểm tổng. |
+| Output | Lưu vào bảng evaluation. |
+| DB liên quan | evaluation, student, lecturer |
+| UI | /lecturer/evaluate/{studentId} |
+| Ghi chú kỹ thuật | Có thể thêm JSON field để lưu điểm từng tiêu chí. |
+
+🏢 III. Chức năng cho Công ty
+1️⃣ Cung cấp thông tin công ty nhận thực tập
+
+| Mục tiêu | Đăng ký hoặc cập nhật thông tin công ty lên hệ thống. |
+| Luồng nghiệp vụ | 1️⃣ Công ty đăng nhập → 2️⃣ Nhập thông tin doanh nghiệp → 3️⃣ Gửi duyệt. |
+| Input | Tên, ngành nghề, địa chỉ, liên hệ, người đại diện. |
+| DB liên quan | company |
+| UI | /company/profile |
+
+2️⃣ Duyệt đơn đăng ký thực tập
+
+| Mục tiêu | Xem và phê duyệt sinh viên đăng ký vào công ty. |
+| Luồng nghiệp vụ | 1️⃣ Công ty xem danh sách sinh viên → 2️⃣ Chấp nhận / Từ chối → 3️⃣ Hệ thống cập nhật status. |
+| Input | ID sinh viên, trạng thái duyệt. |
+| DB liên quan | internship_registration |
+| UI | /company/student-requests |
+
+3️⃣ Chấm điểm thực tập sinh
+
+| Mục tiêu | Đánh giá sinh viên cuối kỳ (kỹ năng, thái độ, kết quả). |
+| Input | Điểm số, nhận xét. |
+| Output | Lưu vào evaluation (role = COMPANY). |
+| UI | /company/evaluate/{studentId} |
+
+🏫 IV. Chức năng cho Khoa / Quản trị viên
+1️⃣ Xét duyệt công ty đăng ký
+
+| Mục tiêu | Quản trị xem danh sách công ty pending để phê duyệt. |
+| Input | CompanyID, trạng thái duyệt. |
+| Output | approval_status = Approved / Rejected |
+| UI | /admin/company-approval |
+| DB liên quan | company |
+
+2️⃣ Quản lý kỳ thực tập
+
+| Mục tiêu | Mở / đóng kỳ thực tập, thiết lập thời gian đăng ký, hạn nộp báo cáo. |
+| Input | Tên kỳ, ngày bắt đầu, kết thúc, mô tả. |
+| Output | Thêm/sửa trong internship_period. |
+| UI | /admin/internship-periods |
+
+3️⃣ Thống kê & Báo cáo
+
+| Mục tiêu | Tổng hợp dữ liệu để xuất Excel/PDF. |
+| Chức năng chi tiết |
+
+Danh sách sinh viên thực tập theo công ty / giảng viên.
+
+Tỷ lệ hoàn thành, điểm trung bình.
+
+Bảng điểm thực tập theo mẫu Bộ GD. |
+| DB liên quan | student, company, evaluation, internship_registration |
+| UI | /admin/statistics |
+| Output | File .xlsx hoặc .pdf |
+| Ghi chú kỹ thuật | Có thể dùng thư viện Apache POI hoặc iTextPDF. |

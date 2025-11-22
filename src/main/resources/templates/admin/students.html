@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Quản lý sinh viên')}"></head>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <div class="header-content">
+          <h1>Quản lý sinh viên</h1>
+          <p class="header-subtitle">
+            <i class="fas fa-users"></i>
+            Quản lý thông tin sinh viên trong hệ thống
+          </p>
+        </div>
+      </div>
+
+      <div th:if="${success}" class="alert alert-success">
+        <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+      </div>
+      <div th:if="${error}" class="alert alert-error">
+        <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+      </div>
+
+      <!-- Filter Section -->
+      <div class="dashboard-section filter-card">
+        <div class="section-header">
+          <h2><i class="fas fa-filter"></i> Tìm kiếm & Lọc</h2>
+        </div>
+        <form method="get" th:action="@{/admin/students}" class="filter-form">
+          <div class="filter-row">
+            <div class="filter-group">
+              <label for="keyword">
+                <i class="fas fa-search"></i> Tìm kiếm
+              </label>
+              <input type="text" id="keyword" name="keyword" 
+                     th:value="${keyword}" 
+                     placeholder="Mã SV, tên, email, lớp...">
+            </div>
+            <div class="filter-group">
+              <label for="size">
+                <i class="fas fa-list-ol"></i> Số lượng/trang
+              </label>
+              <select id="size" name="size" onchange="this.form.submit()">
+                <option value="5" th:selected="${students.size == 5}">5</option>
+                <option value="10" th:selected="${students.size == 10}">10</option>
+                <option value="20" th:selected="${students.size == 20}">20</option>
+                <option value="50" th:selected="${students.size == 50}">50</option>
+              </select>
+            </div>
+            <div class="filter-actions">
+              <button type="submit" class="btn-primary btn-search">
+                <i class="fas fa-search"></i> Tìm kiếm
+              </button>
+              <a th:href="@{/admin/students}" class="btn-secondary btn-refresh">
+                <i class="fas fa-redo"></i> Làm mới
+              </a>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Students List -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>
+            <i class="fas fa-user-graduate"></i> Danh sách sinh viên
+          </h2>
+          <div class="stats-badge">
+            <i class="fas fa-users"></i>
+            <span>Tổng: <strong th:text="${students.totalElements}">0</strong></span>
+          </div>
+        </div>
+
+        <div th:if="${students.isEmpty()}" class="empty-state">
+          <div class="empty-icon">
+            <i class="fas fa-user-graduate"></i>
+          </div>
+          <h3>Không có sinh viên nào</h3>
+          <p>Chưa có sinh viên nào trong hệ thống.</p>
+        </div>
+
+        <div th:if="${!students.isEmpty()}" class="registrations-grid">
+          <div th:each="student : ${students.content}" class="registration-card">
+            <div class="card-header">
+              <div class="student-info">
+                <div class="student-avatar">
+                  <i class="fas fa-user-graduate"></i>
+                </div>
+                <div class="student-details">
+                  <h3 th:text="${student.user.name}">Nguyễn Văn A</h3>
+                  <p class="student-code">
+                    <i class="fas fa-id-card"></i>
+                    <span th:text="${student.studentCode}">SV001</span>
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-body">
+              <div class="info-row">
+                <i class="fas fa-envelope"></i>
+                <span th:text="${student.user.email}">email@example.com</span>
+              </div>
+              
+              <div class="info-row" th:if="${student.className != null}">
+                <i class="fas fa-school"></i>
+                <span th:text="${student.className}">Lớp</span>
+              </div>
+
+              <div class="info-row" th:if="${student.phone != null}">
+                <i class="fas fa-phone"></i>
+                <span th:text="${student.phone}">Số điện thoại</span>
+              </div>
+
+              <div class="info-row" th:if="${student.address != null}">
+                <i class="fas fa-map-marker-alt"></i>
+                <span th:text="${student.address}">Địa chỉ</span>
+              </div>
+
+              <div class="info-row">
+                <i class="fas fa-user-tie"></i>
+                <span th:if="${student.lecturer != null}" 
+                      th:text="${student.lecturer.user.name + ' (' + student.lecturer.lecturerCode + ')'}">
+                  Giảng viên
+                </span>
+                <span th:if="${student.lecturer == null}" class="text-muted">
+                  <i class="fas fa-minus-circle"></i> Chưa phân công
+                </span>
+              </div>
+
+              <div class="info-row" th:if="${studentPeriods != null and student.id != null}" th:with="currentPeriod=${studentPeriods[student.id]}">
+                <div th:if="${currentPeriod != null}">
+                  <i class="fas fa-calendar-alt"></i>
+                  <span>
+                    <strong>Kỳ thực tập hiện tại:</strong>
+                    <span th:text="${currentPeriod.name}">Tên kỳ</span>
+                    <span class="period-date" 
+                          th:text="'(' + ${#temporals.format(currentPeriod.startDate, 'dd/MM/yyyy')} + ' - ' + ${#temporals.format(currentPeriod.endDate, 'dd/MM/yyyy')} + ')'">
+                      (01/01/2024 - 31/03/2024)
+                    </span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-footer">
+              <a th:href="@{/admin/students/{id}(id=${student.id})}" class="btn-approve">
+                <i class="fas fa-eye"></i> Xem chi tiết
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pagination -->
+        <div th:if="${students.totalPages > 1}" class="pagination-wrapper">
+          <div class="pagination">
+            <a th:if="${students.hasPrevious()}" 
+               th:href="@{/admin/students(page=${students.number - 1}, size=${students.size}, keyword=${keyword})}" 
+               class="page-link page-prev">
+              <i class="fas fa-chevron-left"></i> Trước
+            </a>
+            
+            <div class="page-info">
+              Trang <strong th:text="${students.number + 1}">1</strong> / 
+              <strong th:text="${students.totalPages}">1</strong>
+              <span class="page-total">(<span th:text="${students.totalElements}">0</span> kết quả)</span>
+            </div>
+            
+            <a th:if="${students.hasNext()}" 
+               th:href="@{/admin/students(page=${students.number + 1}, size=${students.size}, keyword=${keyword})}" 
+               class="page-link page-next">
+              Sau <i class="fas fa-chevron-right"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script th:src="@{/js/app.js}"></script>
+  <style>
+    /* Header Improvements */
+    .dashboard-header {
+      background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+      color: white;
+      padding: 2rem;
+      border-radius: 24px;
+      margin-bottom: 2rem;
+      box-shadow: 0 4px 20px rgba(37, 117, 252, 0.3);
+    }
+
+    .header-content h1 {
+      color: white;
+      margin: 0;
+      font-size: 1.8rem;
+      font-weight: 700;
+    }
+
+    .header-subtitle {
+      margin: 0.5rem 0 0 0;
+      opacity: 0.9;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Filter Card */
+    .filter-card {
+      background: var(--white);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .filter-form {
+      margin-top: 1rem;
+    }
+
+    .filter-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr auto;
+      gap: 1.5rem;
+      align-items: end;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .filter-group label {
+      font-weight: 600;
+      color: var(--text-dark);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+    }
+
+    .filter-group input,
+    .filter-group select {
+      padding: 0.75rem;
+      border: 2px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      transition: all 0.3s ease;
+    }
+
+    .filter-group input:focus,
+    .filter-group select:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(37, 117, 252, 0.1);
+    }
+
+    .filter-actions {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .btn-search, .btn-refresh {
+      padding: 0.75rem 1.5rem;
+      border-radius: 24px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-search {
+      background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+      color: white;
+      box-shadow: 0 3px 10px rgba(37, 117, 252, 0.25);
+    }
+
+    .btn-search::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      transform: translate(-50%, -50%);
+      transition: width 0.5s, height 0.5s;
+    }
+
+    .btn-search:hover::before {
+      width: 250px;
+      height: 250px;
+    }
+
+    .btn-search:hover {
+      background: linear-gradient(135deg, #1e5fd4 0%, #5a0fb8 100%);
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 6px 18px rgba(37, 117, 252, 0.35);
+    }
+
+    .btn-search:active {
+      transform: translateY(-1px) scale(0.98);
+    }
+
+    .btn-refresh {
+      background: var(--white);
+      color: var(--text-dark);
+      border: 2px solid var(--border-color);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .btn-refresh:hover {
+      background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+      color: var(--white);
+      border-color: transparent;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(37, 117, 252, 0.25);
+    }
+
+    /* Section Header */
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .section-header h2 {
+      font-size: 1.5rem;
+      color: var(--text-dark);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin: 0;
+    }
+
+    .stats-badge {
+      background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+      color: white;
+      padding: 0.75rem 1.5rem;
+      border-radius: 25px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      box-shadow: 0 4px 15px rgba(37, 117, 252, 0.3);
+    }
+
+    /* Cards Grid */
+    .registrations-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .registration-card {
+      background: var(--white);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      transition: all 0.3s ease;
+      border: 1px solid var(--border-color);
+    }
+
+    .registration-card:hover {
+      transform: translateY(-5px);
+      box-shadow: var(--shadow-lg);
+      border-color: var(--primary-color);
+    }
+
+    .card-header {
+      background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+      padding: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--border-color);
+    }
+
+    .student-info {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .student-avatar {
+      width: 50px;
+      height: 50px;
+      background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 1.2rem;
+      box-shadow: 0 4px 10px rgba(37, 117, 252, 0.3);
+    }
+
+    .student-details h3 {
+      margin: 0;
+      font-size: 1.1rem;
+      color: var(--text-dark);
+      font-weight: 700;
+    }
+
+    .student-code {
+      margin: 0.25rem 0 0 0;
+      color: var(--text-light);
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .card-body {
+      padding: 1.5rem;
+    }
+
+    .info-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .info-row:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .info-row i {
+      color: var(--primary-color);
+      width: 20px;
+      text-align: center;
+      margin-top: 0.2rem;
+    }
+
+    .text-muted {
+      color: var(--text-light);
+      font-style: italic;
+    }
+
+    .period-date {
+      color: var(--text-light);
+      font-size: 0.9em;
+      margin-left: 0.5rem;
+    }
+
+    .card-footer {
+      background: var(--light-bg);
+      padding: 1rem 1.5rem;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .btn-approve {
+      width: 100%;
+      padding: 0.875rem 1.5rem;
+      border-radius: 24px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      border: none;
+      cursor: pointer;
+      font-size: 0.95rem;
+      background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+      color: white;
+      text-decoration: none;
+      box-shadow: 0 3px 10px rgba(37, 117, 252, 0.25);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-approve::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      transform: translate(-50%, -50%);
+      transition: width 0.5s, height 0.5s;
+    }
+
+    .btn-approve:hover::before {
+      width: 300px;
+      height: 300px;
+    }
+
+    .btn-approve:hover {
+      background: linear-gradient(135deg, #1e5fd4 0%, #5a0fb8 100%);
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 6px 18px rgba(37, 117, 252, 0.35);
+    }
+
+    .btn-approve:active {
+      transform: translateY(-1px) scale(0.98);
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 4rem 2rem;
+      background: var(--white);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .empty-icon {
+      font-size: 4rem;
+      color: var(--text-light);
+      margin-bottom: 1.5rem;
+      opacity: 0.5;
+    }
+
+    .empty-state h3 {
+      color: var(--text-dark);
+      margin-bottom: 0.5rem;
+      font-size: 1.5rem;
+    }
+
+    .empty-state p {
+      color: var(--text-light);
+      font-size: 1rem;
+    }
+
+    /* Pagination */
+    .pagination-wrapper {
+      margin-top: 2rem;
+      display: flex;
+      justify-content: center;
+    }
+
+    .pagination {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      background: var(--white);
+      padding: 1rem 2rem;
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .page-link {
+      padding: 0.75rem 1.5rem;
+      background: var(--primary-color);
+      color: white;
+      text-decoration: none;
+      border-radius: 8px;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 600;
+    }
+
+    .page-link:hover {
+      background: var(--secondary-color);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(37, 117, 252, 0.3);
+    }
+
+    .page-info {
+      color: var(--text-dark);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .page-info strong {
+      color: var(--primary-color);
+    }
+
+    .page-total {
+      color: var(--text-light);
+      font-size: 0.9rem;
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .registrations-grid {
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      }
+    }
+
+    @media (max-width: 768px) {
+      .dashboard-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+      }
+
+      .filter-row {
+        grid-template-columns: 1fr;
+      }
+
+      .filter-actions {
+        width: 100%;
+      }
+
+      .btn-search, .btn-refresh {
+        flex: 1;
+        justify-content: center;
+      }
+
+      .registrations-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .section-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+      }
+
+      .pagination {
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .page-link {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  </style>
+</body>
+</html>
+

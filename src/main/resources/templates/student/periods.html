@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Đăng ký đợt thực tập')}"></head>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <h1>Đăng ký đợt thực tập</h1>
+      </div>
+
+      <div th:if="${success}" class="alert alert-success">
+        <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+      </div>
+      <div th:if="${error}" class="alert alert-error">
+        <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+      </div>
+
+      <!-- Registration Form -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>Đăng ký mới</h2>
+        </div>
+        <div class="card">
+          <form th:action="@{/student/register-period}" method="post" class="form">
+            <div class="form-group">
+              <label for="periodId">Chọn đợt thực tập <span class="required">*</span></label>
+              <select id="periodId" name="periodId" class="form-control" required>
+                <option value="">-- Chọn đợt thực tập --</option>
+                <option th:each="period : ${periods}" 
+                        th:value="${period.id}" 
+                        th:text="${period.name + ' (' + #temporals.format(period.startDate, 'dd/MM/yyyy') + ' - ' + #temporals.format(period.endDate, 'dd/MM/yyyy') + ')'}">
+                  Đợt thực tập
+                </option>
+              </select>
+              <small class="form-text">Thời gian đăng ký: 
+                <span th:if="${periods.size() > 0}" 
+                      th:text="${#temporals.format(periods[0].registrationStart, 'dd/MM/yyyy') + ' - ' + #temporals.format(periods[0].registrationEnd, 'dd/MM/yyyy')}">
+                </span>
+              </small>
+            </div>
+
+            <div class="form-group">
+              <label for="companyId">Chọn công ty <span class="required">*</span></label>
+              <select id="companyId" name="companyId" class="form-control" required>
+                <option value="">-- Chọn công ty --</option>
+                <option th:each="company : ${allCompanies}" 
+                        th:value="${company.id}" 
+                        th:text="${company.name + ' - ' + (company.industry ?: 'N/A')}">
+                  Tên công ty
+                </option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="notes">Ghi chú</label>
+              <textarea id="notes" name="notes" class="form-control" rows="3" 
+                        placeholder="Nhập ghi chú (nếu có)..."></textarea>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">
+                <i class="fas fa-paper-plane"></i> Đăng ký
+              </button>
+              <button type="reset" class="btn-secondary">
+                <i class="fas fa-redo"></i> Làm mới
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Available Periods List -->
+      <div class="dashboard-section" th:if="${!periods.isEmpty()}">
+        <div class="section-header">
+          <h2>Danh sách đợt thực tập đang mở đăng ký</h2>
+        </div>
+        <div class="periods-grid">
+          <div th:each="period : ${periods}" class="period-card">
+            <div class="period-header">
+              <h3 th:text="${period.name}">Tên đợt</h3>
+              <span class="badge badge-success">Đang mở đăng ký</span>
+            </div>
+            <div class="period-info">
+              <div class="info-item">
+                <i class="fas fa-calendar-alt"></i>
+                <div>
+                  <strong>Thời gian thực tập:</strong>
+                  <p th:text="${#temporals.format(period.startDate, 'dd/MM/yyyy') + ' - ' + #temporals.format(period.endDate, 'dd/MM/yyyy')}">
+                    01/01/2024 - 31/03/2024
+                  </p>
+                </div>
+              </div>
+              <div class="info-item" th:if="${period.registrationStart != null && period.registrationEnd != null}">
+                <i class="fas fa-clock"></i>
+                <div>
+                  <strong>Thời gian đăng ký:</strong>
+                  <p th:text="${#temporals.format(period.registrationStart, 'dd/MM/yyyy') + ' - ' + #temporals.format(period.registrationEnd, 'dd/MM/yyyy')}">
+                    01/12/2023 - 31/12/2023
+                  </p>
+                </div>
+              </div>
+              <div class="info-item" th:if="${period.reportDeadline != null}">
+                <i class="fas fa-file-alt"></i>
+                <div>
+                  <strong>Hạn nộp báo cáo:</strong>
+                  <p th:text="${#temporals.format(period.reportDeadline, 'dd/MM/yyyy')}">
+                    30/04/2024
+                  </p>
+                </div>
+              </div>
+              <div class="info-item" th:if="${period.description}">
+                <i class="fas fa-info-circle"></i>
+                <div>
+                  <strong>Mô tả:</strong>
+                  <p th:text="${period.description}">Mô tả đợt thực tập</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Available Companies List -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>Danh sách công ty</h2>
+        </div>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tên công ty</th>
+                <th>Ngành nghề</th>
+                <th>Địa chỉ</th>
+                <th>Liên hệ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:if="${#lists.isEmpty(allCompanies)}">
+                <td colspan="4" style="text-align: center; padding: 2rem; color: var(--text-light);">
+                  Chưa có công ty nào được duyệt
+                </td>
+              </tr>
+              <tr th:each="company : ${allCompanies}">
+                <td>
+                  <strong th:text="${company.name}">Tên công ty</strong>
+                </td>
+                <td th:text="${company.industry ?: 'N/A'}">Ngành nghề</td>
+                <td th:text="${company.address ?: 'N/A'}">Địa chỉ</td>
+                <td>
+                  <div th:if="${company.phone}">
+                    <i class="fas fa-phone"></i> <span th:text="${company.phone}"></span>
+                  </div>
+                  <div th:if="${company.email}">
+                    <i class="fas fa-envelope"></i> <span th:text="${company.email}"></span>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script th:src="@{/js/app.js}"></script>
+  <script>
+    // Update company list when period is selected
+    document.getElementById('periodId')?.addEventListener('change', function() {
+      const periodId = this.value;
+      // You can add logic here to filter companies by period if needed
+    });
+  </script>
+</body>
+</html>
+

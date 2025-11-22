@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Dashboard Công ty')}"></head>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <h1>Dashboard</h1>
+        <div class="user-info">
+          <span th:text="${company.name}">Tên công ty</span>
+          <a th:href="@{/logout}" class="btn-logout">
+            <i class="fas fa-right-from-bracket"></i> Đăng xuất
+          </a>
+        </div>
+      </div>
+
+      <div th:if="${success}" class="alert alert-success">
+        <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+      </div>
+      <div th:if="${error}" class="alert alert-error">
+        <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+      </div>
+
+      <!-- Company Info Card -->
+      <div class="dashboard-section">
+        <div class="info-card">
+          <h2>Thông tin công ty</h2>
+          <div class="info-grid">
+            <div>
+              <label>Tên công ty:</label>
+              <p th:text="${company.name}">Công ty ABC</p>
+            </div>
+            <div>
+              <label>Địa chỉ:</label>
+              <p th:text="${company.address}">Địa chỉ</p>
+            </div>
+            <div>
+              <label>Email:</label>
+              <p th:text="${company.email ?: company.user?.email}">email@example.com</p>
+            </div>
+            <div>
+              <label>Trạng thái:</label>
+              <p>
+                <span class="badge badge-success" th:if="${company.approvalStatus != null && company.approvalStatus.name() == 'APPROVED'}">Đã được duyệt</span>
+                <span class="badge badge-danger" th:if="${company.approvalStatus != null && company.approvalStatus.name() == 'REJECTED'}">Đã từ chối</span>
+                <span class="badge badge-warning" th:if="${company.approvalStatus == null || company.approvalStatus.name() == 'PENDING'}">Chờ duyệt</span>
+              </p>
+            </div>
+          </div>
+          <a th:href="@{/company/profile}" class="btn-primary">Chỉnh sửa thông tin</a>
+        </div>
+      </div>
+
+      <!-- Stats Cards -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon" style="background: var(--primary-color);">
+            <i class="fas fa-user-check"></i>
+          </div>
+          <div class="stat-info">
+            <h3 th:text="${#lists.size(requests)}">0</h3>
+            <p>Yêu cầu đăng ký</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Student Requests -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>Yêu cầu đăng ký từ sinh viên</h2>
+          <a th:href="@{/company/student-requests}" class="btn-primary">Xem tất cả</a>
+        </div>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Mã SV</th>
+                <th>Họ tên</th>
+                <th>Email</th>
+                <th>Ngày đăng ký</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:if="${#lists.isEmpty(requests)}">
+                <td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-light);">
+                  Chưa có yêu cầu nào
+                </td>
+              </tr>
+              <tr th:each="request : ${requests}">
+                <td th:text="${request.student.studentCode}">SV001</td>
+                <td th:text="${request.student.user.fullName}">Nguyễn Văn A</td>
+                <td th:text="${request.student.user.email}">email@example.com</td>
+                <td th:text="${#temporals.format(request.createdAt, 'dd/MM/yyyy')}">01/01/2024</td>
+                <td>
+                  <span class="badge badge-success" th:if="${request.status != null && request.status.name() == 'APPROVED'}">Đã chấp nhận</span>
+                  <span class="badge badge-danger" th:if="${request.status != null && request.status.name() == 'REJECTED'}">Đã từ chối</span>
+                  <span class="badge badge-warning" th:if="${request.status == null || request.status.name() == 'PENDING'}">Chờ duyệt</span>
+                </td>
+                <td>
+                  <div class="action-buttons">
+                    <form th:action="@{/company/approve-registration/{id}(id=${request.id})}" method="post" style="display: inline;">
+                      <input type="hidden" name="approve" value="true">
+                      <button type="submit" class="btn-sm btn-success" th:if="${request.status != null && request.status.name() == 'PENDING'}">
+                        <i class="fas fa-check"></i> Chấp nhận
+                      </button>
+                    </form>
+                    <form th:action="@{/company/approve-registration/{id}(id=${request.id})}" method="post" style="display: inline;">
+                      <input type="hidden" name="approve" value="false">
+                      <button type="submit" class="btn-sm btn-danger" th:if="${request.status != null && request.status.name() == 'PENDING'}">
+                        <i class="fas fa-times"></i> Từ chối
+                      </button>
+                    </form>
+                    <a th:href="@{/company/evaluate/{id}(id=${request.student.id})}" class="btn-sm btn-primary" th:if="${request.status != null && request.status.name() == 'APPROVED'}">
+                      <i class="fas fa-star"></i> Đánh giá
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script th:src="@{/js/app.js}"></script>
+</body>
+</html>
+

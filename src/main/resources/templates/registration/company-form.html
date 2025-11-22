@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Đăng ký - Doanh nghiệp')}"></head>
+<body>
+  <div class="login-container">
+    <div class="login-box" style="max-width: 700px;">
+      <div style="text-align: center; margin-bottom: 2rem;">
+        <i class="fas fa-building" style="font-size: 3rem; color: var(--primary-color);"></i>
+      </div>
+      
+      <h2>Thông tin Doanh nghiệp</h2>
+      <p style="text-align: center; color: var(--text-light); margin-bottom: 2rem;">
+        Vui lòng điền đầy đủ thông tin để hoàn tất đăng ký. Thông tin sẽ được xét duyệt bởi quản trị viên.
+      </p>
+      
+      <div th:if="${error}" class="alert alert-error" style="margin-bottom: 1.5rem;">
+        <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+      </div>
+      
+      <form th:action="@{/register/profile/company}" method="post" th:object="${company}">
+        <div class="form-group">
+          <label for="name">Tên công ty <span style="color: red;">*</span></label>
+          <input type="text" id="name" th:field="*{name}" 
+                 placeholder="VD: Công ty ABC" required>
+        </div>
+
+        <div class="form-group">
+          <label for="industry">Lĩnh vực hoạt động</label>
+          <input type="text" id="industry" th:field="*{industry}" 
+                 placeholder="VD: Công nghệ thông tin">
+        </div>
+
+        <div class="form-group">
+          <label for="address">Địa chỉ</label>
+          <textarea id="address" th:field="*{address}" rows="2" 
+                    placeholder="Nhập địa chỉ công ty"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="phone">Số điện thoại</label>
+          <input type="tel" id="phone" th:field="*{phone}" 
+                 placeholder="VD: 0123456789">
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email công ty</label>
+          <input type="email" id="email" th:field="*{email}" 
+                 placeholder="VD: contact@company.com">
+        </div>
+
+        <div class="form-group">
+          <label for="website">Website</label>
+          <input type="url" id="website" th:field="*{website}" 
+                 placeholder="VD: https://www.company.com">
+        </div>
+
+        <div class="form-group">
+          <label for="contactPerson">Người liên hệ</label>
+          <input type="text" id="contactPerson" th:field="*{contactPerson}" 
+                 placeholder="VD: Nguyễn Văn A">
+        </div>
+
+        <div class="form-group">
+          <label for="description">Mô tả công ty</label>
+          <textarea id="description" th:field="*{description}" rows="4" 
+                    placeholder="Mô tả về công ty, lĩnh vực hoạt động, quy mô..."></textarea>
+        </div>
+
+        <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+          <a th:href="@{/register/role}" class="btn-secondary" style="flex: 1; text-align: center;">
+            <i class="fas fa-arrow-left"></i> Quay lại
+          </a>
+          <button type="submit" class="btn-login" style="flex: 1;">
+            <i class="fas fa-check"></i> Hoàn tất đăng ký
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <style>
+    .form-group small {
+      display: block;
+      margin-top: 0.25rem;
+      color: var(--text-light);
+      font-size: 0.85rem;
+    }
+    
+    .btn-secondary {
+      display: inline-block;
+      padding: 0.75rem 1.5rem;
+      background: var(--border-color);
+      color: var(--text-color);
+      text-decoration: none;
+      border-radius: var(--border-radius);
+      transition: all 0.3s ease;
+    }
+    
+    .btn-secondary:hover {
+      background: #ddd;
+    }
+  </style>
+
+  <script th:src="@{/js/app.js}"></script>
+</body>
+</html>
+

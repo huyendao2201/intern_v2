@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Đăng ký - Giảng viên')}"></head>
+<body>
+  <div class="login-container">
+    <div class="login-box" style="max-width: 600px;">
+      <div style="text-align: center; margin-bottom: 2rem;">
+        <i class="fas fa-chalkboard-teacher" style="font-size: 3rem; color: var(--primary-color);"></i>
+      </div>
+      
+      <h2>Thông tin Giảng viên</h2>
+      <p style="text-align: center; color: var(--text-light); margin-bottom: 2rem;">
+        Vui lòng điền đầy đủ thông tin để hoàn tất đăng ký
+      </p>
+      
+      <div th:if="${error}" class="alert alert-error" style="margin-bottom: 1.5rem;">
+        <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+      </div>
+      
+      <form th:action="@{/register/profile/lecturer}" method="post" th:object="${lecturer}">
+        <div class="form-group">
+          <label for="lecturerCode">Mã giảng viên</label>
+          <input type="text" id="lecturerCode" th:field="*{lecturerCode}" 
+                 placeholder="VD: GV001">
+          <small>Mã giảng viên phải là duy nhất (nếu có)</small>
+        </div>
+
+        <div class="form-group">
+          <label for="phone">Số điện thoại</label>
+          <input type="tel" id="phone" th:field="*{phone}" 
+                 placeholder="VD: 0123456789">
+        </div>
+
+        <div class="form-group">
+          <label for="department">Khoa/Bộ môn</label>
+          <input type="text" id="department" th:field="*{department}" 
+                 placeholder="VD: Khoa Công nghệ Thông tin">
+        </div>
+
+        <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+          <a th:href="@{/register/role}" class="btn-secondary" style="flex: 1; text-align: center;">
+            <i class="fas fa-arrow-left"></i> Quay lại
+          </a>
+          <button type="submit" class="btn-login" style="flex: 1;">
+            <i class="fas fa-check"></i> Hoàn tất đăng ký
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <style>
+    .form-group small {
+      display: block;
+      margin-top: 0.25rem;
+      color: var(--text-light);
+      font-size: 0.85rem;
+    }
+    
+    .btn-secondary {
+      display: inline-block;
+      padding: 0.75rem 1.5rem;
+      background: var(--border-color);
+      color: var(--text-color);
+      text-decoration: none;
+      border-radius: var(--border-radius);
+      transition: all 0.3s ease;
+    }
+    
+    .btn-secondary:hover {
+      background: #ddd;
+    }
+  </style>
+
+  <script th:src="@{/js/app.js}"></script>
+</body>
+</html>
+

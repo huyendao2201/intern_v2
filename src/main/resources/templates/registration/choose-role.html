@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Chọn vai trò - Đăng ký')}"></head>
+<body>
+  <div class="login-container">
+    <div class="login-box" style="max-width: 600px;">
+      <div style="text-align: center; margin-bottom: 2rem;">
+        <i class="fas fa-user-plus" style="font-size: 3rem; color: var(--primary-color);"></i>
+      </div>
+      
+      <h2>Chào mừng, <span th:text="${user.name}">Người dùng</span>!</h2>
+      <p style="text-align: center; color: var(--text-light); margin-bottom: 2rem;">
+        Vui lòng chọn vai trò của bạn trong hệ thống
+      </p>
+      
+      <div th:if="${error}" class="alert alert-error" style="margin-bottom: 1.5rem;">
+        <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+      </div>
+      
+      <form th:action="@{/register/role}" method="post" class="role-selection">
+        <div class="role-cards">
+          <label class="role-card">
+            <input type="radio" name="role" value="student" required>
+            <div class="role-card-content">
+              <div class="role-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <i class="fas fa-user-graduate"></i>
+              </div>
+              <h3>Sinh viên</h3>
+              <p>Đăng ký thực tập tại các công ty</p>
+            </div>
+          </label>
+          
+          <label class="role-card">
+            <input type="radio" name="role" value="lecturer" required>
+            <div class="role-card-content">
+              <div class="role-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                <i class="fas fa-chalkboard-teacher"></i>
+              </div>
+              <h3>Giảng viên</h3>
+              <p>Quản lý sinh viên và đánh giá</p>
+            </div>
+          </label>
+          
+          <label class="role-card">
+            <input type="radio" name="role" value="company" required>
+            <div class="role-card-content">
+              <div class="role-icon" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                <i class="fas fa-building"></i>
+              </div>
+              <h3>Doanh nghiệp</h3>
+              <p>Đăng ký công ty và quản lý thực tập sinh</p>
+            </div>
+          </label>
+        </div>
+        
+        <button type="submit" class="btn-login" style="width: 100%; margin-top: 2rem;">
+          <i class="fas fa-arrow-right"></i> Tiếp tục
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <style>
+    .role-selection {
+      margin-top: 2rem;
+    }
+    
+    .role-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    
+    .role-card {
+      cursor: pointer;
+      display: block;
+    }
+    
+    .role-card input[type="radio"] {
+      display: none;
+    }
+    
+    .role-card-content {
+      border: 2px solid var(--border-color);
+      border-radius: var(--border-radius);
+      padding: 1.5rem;
+      text-align: center;
+      transition: all 0.3s ease;
+      background: white;
+    }
+    
+    .role-card:hover .role-card-content {
+      border-color: var(--primary-color);
+      transform: translateY(-5px);
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    
+    .role-card input[type="radio"]:checked + .role-card-content {
+      border-color: var(--primary-color);
+      background: var(--primary-color);
+      color: white;
+    }
+    
+    .role-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 1rem;
+      color: white;
+      font-size: 1.5rem;
+    }
+    
+    .role-card input[type="radio"]:checked + .role-card-content .role-icon {
+      background: rgba(255,255,255,0.2) !important;
+    }
+    
+    .role-card-content h3 {
+      margin: 0.5rem 0;
+      font-size: 1.1rem;
+    }
+    
+    .role-card-content p {
+      font-size: 0.9rem;
+      margin: 0;
+      opacity: 0.8;
+    }
+    
+    .role-card input[type="radio"]:checked + .role-card-content p {
+      opacity: 1;
+    }
+  </style>
+
+  <script th:src="@{/js/app.js}"></script>
+</body>
+</html>
+

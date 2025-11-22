@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Quản lý giảng viên')}"></head>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <div class="header-content">
+          <h1>Quản lý giảng viên</h1>
+          <p class="header-subtitle">
+            <i class="fas fa-user-tie"></i>
+            Quản lý thông tin giảng viên trong hệ thống
+          </p>
+        </div>
+      </div>
+
+      <div th:if="${success}" class="alert alert-success">
+        <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+      </div>
+      <div th:if="${error}" class="alert alert-error">
+        <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+      </div>
+
+      <!-- Filter Section -->
+      <div class="dashboard-section filter-card">
+        <div class="section-header">
+          <h2><i class="fas fa-filter"></i> Tìm kiếm & Lọc</h2>
+        </div>
+        <form method="get" th:action="@{/admin/lecturers}" class="filter-form">
+          <div class="filter-row">
+            <div class="filter-group">
+              <label for="keyword">
+                <i class="fas fa-search"></i> Tìm kiếm
+              </label>
+              <input type="text" id="keyword" name="keyword" 
+                     th:value="${keyword}" 
+                     placeholder="Mã GV, tên, email, khoa...">
+            </div>
+            <div class="filter-group">
+              <label for="size">
+                <i class="fas fa-list-ol"></i> Số lượng/trang
+              </label>
+              <select id="size" name="size" onchange="this.form.submit()">
+                <option value="5" th:selected="${lecturers.size == 5}">5</option>
+                <option value="10" th:selected="${lecturers.size == 10}">10</option>
+                <option value="20" th:selected="${lecturers.size == 20}">20</option>
+                <option value="50" th:selected="${lecturers.size == 50}">50</option>
+              </select>
+            </div>
+            <div class="filter-actions">
+              <button type="submit" class="btn-primary btn-search">
+                <i class="fas fa-search"></i> Tìm kiếm
+              </button>
+              <a th:href="@{/admin/lecturers}" class="btn-secondary btn-refresh">
+                <i class="fas fa-redo"></i> Làm mới
+              </a>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Lecturers List -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>
+            <i class="fas fa-user-tie"></i> Danh sách giảng viên
+          </h2>
+          <div class="stats-badge">
+            <i class="fas fa-users"></i>
+            <span>Tổng: <strong th:text="${lecturers.totalElements}">0</strong></span>
+          </div>
+        </div>
+
+        <div th:if="${lecturers.isEmpty()}" class="empty-state">
+          <div class="empty-icon">
+            <i class="fas fa-user-tie"></i>
+          </div>
+          <h3>Không có giảng viên nào</h3>
+          <p>Chưa có giảng viên nào trong hệ thống.</p>
+        </div>
+
+        <div th:if="${!lecturers.isEmpty()}" class="registrations-grid">
+          <div th:each="lecturer : ${lecturers.content}" class="registration-card">
+            <div class="card-header">
+              <div class="student-info">
+                <div class="student-avatar">
+                  <i class="fas fa-user-tie"></i>
+                </div>
+                <div class="student-details">
+                  <h3 th:text="${lecturer.user.name}">Nguyễn Văn A</h3>
+                  <p class="student-code">
+                    <i class="fas fa-id-card"></i>
+                    <span th:text="${lecturer.lecturerCode}">GV001</span>
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-body">
+              <div class="info-row">
+                <i class="fas fa-envelope"></i>
+                <span th:text="${lecturer.user.email}">email@example.com</span>
+              </div>
+              
+              <div class="info-row" th:if="${lecturer.phone != null}">
+                <i class="fas fa-phone"></i>
+                <span th:text="${lecturer.phone}">Số điện thoại</span>
+              </div>
+
+              <div class="info-row" th:if="${lecturer.department != null}">
+                <i class="fas fa-building"></i>
+                <span th:text="${lecturer.department}">Khoa</span>
+              </div>
+
+              <div class="info-row">
+                <i class="fas fa-users"></i>
+                <span>Sinh viên phụ trách: <strong th:text="${#lists.size(lecturer.students)}">0</strong></span>
+              </div>
+
+              <div class="info-row">
+                <i class="fas fa-building"></i>
+                <span>Công ty liên kết: <strong th:text="${#lists.size(lecturer.companies)}">0</strong></span>
+              </div>
+            </div>
+
+            <div class="card-footer">
+              <a th:href="@{/admin/lecturers/{id}(id=${lecturer.id})}" class="btn-approve">
+                <i class="fas fa-eye"></i> Xem chi tiết
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pagination -->
+        <div th:if="${lecturers.totalPages > 1}" class="pagination-wrapper">
+          <div class="pagination">
+            <a th:if="${lecturers.hasPrevious()}" 
+               th:href="@{/admin/lecturers(page=${lecturers.number - 1}, size=${lecturers.size}, keyword=${keyword})}" 
+               class="page-link page-prev">
+              <i class="fas fa-chevron-left"></i> Trước
+            </a>
+            
+            <div class="page-info">
+              Trang <strong th:text="${lecturers.number + 1}">1</strong> / 
+              <strong th:text="${lecturers.totalPages}">1</strong>
+              <span class="page-total">(<span th:text="${lecturers.totalElements}">0</span> kết quả)</span>
+            </div>
+            
+            <a th:if="${lecturers.hasNext()}" 
+               th:href="@{/admin/lecturers(page=${lecturers.number + 1}, size=${lecturers.size}, keyword=${keyword})}" 
+               class="page-link page-next">
+              Sau <i class="fas fa-chevron-right"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script th:src="@{/js/app.js}"></script>
+  <style th:replace="~{admin/students :: style}"></style>
+  <style>
+    /* Same styles as students.html - will be loaded from students.html via th:replace */
+  </style>
+</body>
+</html>
+
+
+

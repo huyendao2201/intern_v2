@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đăng nhập - Quản lý Thực tập</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+  <div class="login-container">
+    <div class="login-box">
+      <div style="text-align: center; margin-bottom: 2rem;">
+        <i class="fas fa-graduation-cap" style="font-size: 3rem; color: var(--primary-color);"></i>
+      </div>
+      
+      <h2>Đăng nhập hệ thống</h2>
+      
+      <div th:if="${param.error}" style="padding: 1rem; background: #fee; border: 1px solid #fcc; border-radius: var(--border-radius); margin-bottom: 1rem; color: var(--danger);">
+        <i class="fas fa-exclamation-circle"></i> 
+        <span th:if="${param.error == 'true' and param.user_not_found == null and param.processing_failed == null}">
+          Đăng nhập thất bại! Vui lòng thử lại hoặc kiểm tra cấu hình OAuth2.
+        </span>
+        <span th:if="${param.user_not_found != null}">
+          Không tìm thấy thông tin người dùng. Vui lòng thử lại.
+        </span>
+        <span th:if="${param.processing_failed != null}">
+          Lỗi xử lý đăng nhập. Vui lòng thử lại sau.
+        </span>
+        <span th:if="${param.error == 'true' and param.user_not_found == null and param.processing_failed == null and param.user_not_found == null}">
+          Tên đăng nhập hoặc mật khẩu không đúng!
+        </span>
+      </div>
+      
+      <div th:if="${param.logout}" style="padding: 1rem; background: #efe; border: 1px solid #cfc; border-radius: var(--border-radius); margin-bottom: 1rem; color: var(--success);">
+        <i class="fas fa-check-circle"></i> Bạn đã đăng xuất thành công!
+      </div>
+      
+
+      <a th:href="@{/oauth2/authorization/google}" class="btn-google">
+        <i class="fab fa-google"></i>
+        Đăng nhập với Google
+      </a>
+
+
+      <div style="margin-top: 2rem; text-align: center;">
+        <a th:href="@{/}" style="color: var(--text-light); font-size: 0.9rem;">
+          <i class="fas fa-arrow-left"></i> Quay lại trang chủ
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script th:src="@{/js/app.js}"></script>
+</body>
+</html>
+

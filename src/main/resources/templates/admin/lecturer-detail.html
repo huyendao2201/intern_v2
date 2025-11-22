@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Chi tiết giảng viên')}"></head>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <div class="header-content">
+          <h1>Chi tiết giảng viên</h1>
+          <p class="header-subtitle">
+            <i class="fas fa-user-tie"></i>
+            Xem và chỉnh sửa thông tin giảng viên
+          </p>
+        </div>
+      </div>
+
+      <div th:if="${success}" class="alert alert-success">
+        <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+      </div>
+      <div th:if="${error}" class="alert alert-error">
+        <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+      </div>
+
+      <!-- Lecturer Detail Form -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2><i class="fas fa-user-tie"></i> Thông tin giảng viên</h2>
+          <a th:href="@{/admin/lecturers}" class="btn-secondary">
+            <i class="fas fa-arrow-left"></i> Quay lại
+          </a>
+        </div>
+        <div class="card">
+          <form th:action="@{/admin/lecturers/{id}/update(id=${lecturer.id})}" method="post" th:object="${lecturer}" class="form">
+            <input type="hidden" th:field="*{id}">
+            <input type="hidden" th:field="*{user.id}">
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="name">Họ và tên <span class="required">*</span></label>
+                <input type="text" id="name" th:field="*{user.name}" class="form-control" required>
+              </div>
+
+              <div class="form-group">
+                <label for="email">Email <span class="required">*</span></label>
+                <input type="email" id="email" th:field="*{user.email}" class="form-control" required>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="lecturerCode">Mã giảng viên <span class="required">*</span></label>
+                <input type="text" id="lecturerCode" th:field="*{lecturerCode}" class="form-control" required>
+              </div>
+
+              <div class="form-group">
+                <label for="department">Khoa/Phòng ban</label>
+                <input type="text" id="department" th:field="*{department}" class="form-control" 
+                       placeholder="Ví dụ: Khoa Công nghệ thông tin">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="phone">Số điện thoại</label>
+              <input type="tel" id="phone" th:field="*{phone}" class="form-control" 
+                     placeholder="Ví dụ: 0123456789">
+            </div>
+
+            <div class="info-section">
+              <h3><i class="fas fa-info-circle"></i> Thông tin bổ sung</h3>
+              <div class="info-grid">
+                <div class="info-item">
+                  <label>Sinh viên phụ trách:</label>
+                  <span class="info-value" th:text="${#lists.size(lecturer.students)}">0</span>
+                </div>
+                <div class="info-item">
+                  <label>Công ty liên kết:</label>
+                  <span class="info-value" th:text="${#lists.size(lecturer.companies)}">0</span>
+                </div>
+                <div class="info-item">
+                  <label>Đợt thực tập phụ trách:</label>
+                  <span class="info-value" th:text="${#lists.size(periods)}">0</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">
+                <i class="fas fa-save"></i> Lưu thay đổi
+              </button>
+              <a th:href="@{/admin/lecturers}" class="btn-secondary">
+                <i class="fas fa-times"></i> Hủy
+              </a>
+              <form th:action="@{/admin/lecturers/{id}/delete(id=${lecturer.id})}" method="post" style="display: inline;" 
+                    onsubmit="return confirm('Bạn có chắc chắn muốn xóa giảng viên này?');">
+                <button type="submit" class="btn-danger">
+                  <i class="fas fa-trash"></i> Xóa
+                </button>
+              </form>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Internship Periods Section -->
+      <div class="dashboard-section" th:if="${!periods.isEmpty()}">
+        <div class="section-header">
+          <h2><i class="fas fa-calendar-alt"></i> Các đợt thực tập đang phụ trách</h2>
+        </div>
+        <div class="periods-list">
+          <div th:each="period : ${periods}" class="period-card">
+            <div class="period-header">
+              <h3 th:text="${period.name}">Tên đợt thực tập</h3>
+              <span class="period-badge" 
+                    th:classappend="${period.active} ? 'badge-active' : 'badge-inactive'"
+                    th:text="${period.active} ? 'Đang hoạt động' : 'Tạm dừng'">
+                Trạng thái
+              </span>
+            </div>
+            <div class="period-body">
+              <div class="period-info-row">
+                <i class="fas fa-calendar"></i>
+                <span>
+                  <strong>Thời gian thực tập:</strong>
+                  <span th:text="${#temporals.format(period.startDate, 'dd/MM/yyyy') + ' - ' + #temporals.format(period.endDate, 'dd/MM/yyyy')}">
+                    01/01/2024 - 31/03/2024
+                  </span>
+                </span>
+              </div>
+              <div class="period-info-row" th:if="${period.registrationStart != null && period.registrationEnd != null}">
+                <i class="fas fa-user-plus"></i>
+                <span>
+                  <strong>Thời gian đăng ký:</strong>
+                  <span th:text="${#temporals.format(period.registrationStart, 'dd/MM/yyyy') + ' - ' + #temporals.format(period.registrationEnd, 'dd/MM/yyyy')}">
+                    01/12/2023 - 31/12/2023
+                  </span>
+                </span>
+              </div>
+              <div class="period-info-row" th:if="${period.reportDeadline != null}">
+                <i class="fas fa-file-alt"></i>
+                <span>
+                  <strong>Hạn nộp báo cáo:</strong>
+                  <span th:text="${#temporals.format(period.reportDeadline, 'dd/MM/yyyy')}">
+                    30/04/2024
+                  </span>
+                </span>
+              </div>
+              <div class="period-info-row">
+                <i class="fas fa-users"></i>
+                <span>
+                  <strong>Số đăng ký:</strong>
+                  <span th:text="${#lists.size(period.registrations)}">0</span>
+                </span>
+              </div>
+            </div>
+            <div class="period-footer">
+              <a th:href="@{/admin/internship-periods}" class="btn-view-period">
+                <i class="fas fa-eye"></i> Xem chi tiết đợt thực tập
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dashboard-section" th:if="${periods.isEmpty()}">
+        <div class="empty-state">
+          <div class="empty-icon">
+            <i class="fas fa-calendar-alt"></i>
+          </div>
+          <h3>Chưa có đợt thực tập nào</h3>
+          <p>Giảng viên này chưa được phân công phụ trách đợt thực tập nào.</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script th:src="@{/js/app.js}"></script>
+  <style th:replace="~{admin/students :: style}"></style>
+  <style>
+    .form {
+      max-width: 100%;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .form-group label {
+      font-weight: 600;
+      color: var(--text-dark);
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .required {
+      color: #dc3545;
+    }
+
+    .form-control {
+      padding: 0.75rem;
+      border: 2px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      transition: all 0.3s ease;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(37, 117, 252, 0.1);
+    }
+
+    .info-section {
+      margin-top: 2rem;
+      padding: 1.5rem;
+      background: var(--light-bg);
+      border-radius: 8px;
+      border: 2px solid var(--border-color);
+    }
+
+    .info-section h3 {
+      margin: 0 0 1rem 0;
+      color: var(--text-dark);
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+
+    .periods-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 1.5rem;
+      margin-top: 1rem;
+    }
+
+    .period-card {
+      background: white;
+      border: 2px solid var(--border-color);
+      border-radius: 24px;
+      padding: 1.5rem;
+      transition: all 0.3s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .period-card:hover {
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      transform: translateY(-2px);
+    }
+
+    .period-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      padding-bottom: 1rem;
+      border-bottom: 2px solid var(--border-color);
+    }
+
+    .period-header h3 {
+      margin: 0;
+      color: var(--text-dark);
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .period-badge {
+      padding: 0.4rem 0.8rem;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .badge-active {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .badge-inactive {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .period-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .period-info-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      color: var(--text-dark);
+      font-size: 0.95rem;
+    }
+
+    .period-info-row i {
+      color: var(--primary-color);
+      margin-top: 0.2rem;
+      min-width: 20px;
+    }
+
+    .period-info-row strong {
+      color: var(--text-dark);
+      margin-right: 0.5rem;
+    }
+
+    .period-footer {
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 2px solid var(--border-color);
+    }
+
+    .btn-view-period {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.6rem 1.2rem;
+      background: var(--primary-color);
+      color: white;
+      text-decoration: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: all 0.3s ease;
+    }
+
+    .btn-view-period:hover {
+      background: var(--secondary-color);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(37, 117, 252, 0.3);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem 2rem;
+      background: var(--light-bg);
+      border-radius: 24px;
+      border: 2px dashed var(--border-color);
+    }
+
+    .empty-icon {
+      font-size: 3rem;
+      color: var(--text-light);
+      margin-bottom: 1rem;
+    }
+
+    .empty-state h3 {
+      color: var(--text-dark);
+      margin: 0.5rem 0;
+    }
+
+    .empty-state p {
+      color: var(--text-light);
+      margin: 0;
+    }
+
+    .info-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .info-item label {
+      font-weight: 600;
+      color: var(--text-light);
+      font-size: 0.9rem;
+    }
+
+    .info-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--primary-color);
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 1rem;
+      margin-top: 2rem;
+      padding-top: 2rem;
+      border-top: 2px solid var(--border-color);
+    }
+
+    .btn-primary, .btn-secondary, .btn-danger {
+      padding: 0.875rem 2rem;
+      border-radius: 24px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      font-size: 0.95rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+      color: white;
+      box-shadow: 0 4px 15px rgba(37, 117, 252, 0.3);
+    }
+
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      transform: translate(-50%, -50%);
+      transition: width 0.6s, height 0.6s;
+    }
+
+    .btn-primary:hover::before {
+      width: 300px;
+      height: 300px;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #1e5fd4 0%, #5a0fb8 100%);
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 8px 25px rgba(37, 117, 252, 0.4);
+    }
+
+    .btn-primary:active {
+      transform: translateY(-1px) scale(0.98);
+    }
+
+    .btn-secondary {
+      background: var(--white);
+      color: var(--text-dark);
+      border: 2px solid var(--border-color);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .btn-secondary:hover {
+      background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+      color: var(--white);
+      border-color: transparent;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(37, 117, 252, 0.3);
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, var(--danger) 0%, #b82a2a 100%);
+      color: white;
+      box-shadow: 0 3px 10px rgba(214, 48, 49, 0.25);
+    }
+
+    .btn-danger::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      transform: translate(-50%, -50%);
+      transition: width 0.5s, height 0.5s;
+    }
+
+    .btn-danger:hover::before {
+      width: 250px;
+      height: 250px;
+    }
+
+    .btn-danger:hover {
+      background: linear-gradient(135deg, #b82a2a 0%, #a02525 100%);
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 6px 18px rgba(214, 48, 49, 0.35);
+    }
+
+    .btn-danger:active {
+      transform: translateY(-1px) scale(0.98);
+    }
+
+    @media (max-width: 768px) {
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+
+      .form-actions {
+        flex-direction: column;
+      }
+
+      .btn-primary, .btn-secondary, .btn-danger {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .info-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</body>
+</html>
+

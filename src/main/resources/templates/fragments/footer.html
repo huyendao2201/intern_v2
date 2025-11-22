@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+  <footer th:fragment="footer">
+    <div class="footer-content">
+      <div class="footer-section">
+        <h3>Về chúng tôi</h3>
+        <p>Khoa Công nghệ Thông tin</p>
+        <div class="social-links">
+          <a href="#"><i class="fab fa-facebook-f"></i></a>
+          <a href="#"><i class="fab fa-twitter"></i></a>
+          <a href="#"><i class="fab fa-linkedin-in"></i></a>
+          <a href="#"><i class="fab fa-youtube"></i></a>
+        </div>
+      </div>
+
+      <div class="footer-section">
+        <h3>Liên kết nhanh</h3>
+        <a href="#about">Giới thiệu</a>
+        <a href="#roles">Vai trò</a>
+        <a th:href="@{/login}">Đăng nhập</a>
+        <a href="#contact">Liên hệ</a>
+      </div>
+
+      <div class="footer-section">
+        <h3>Hỗ trợ</h3>
+        <a href="#">Hướng dẫn sử dụng</a>
+        <a href="#">Câu hỏi thường gặp</a>
+        <a href="#">Chính sách bảo mật</a>
+        <a href="#">Điều khoản sử dụng</a>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p>&copy; <span th:text="${#dates.year(#dates.createNow())}">2025</span> Khoa Công nghệ Thông tin. All rights reserved.</p>
+    </div>
+  </footer>
+</body>
+</html>
+
