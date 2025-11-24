@@ -25,6 +25,7 @@ public class AdminService {
     private final LecturerRepository lecturerRepository;
     private final ReportRepository reportRepository;
     private final UserService userService;
+    private final UserRepository userRepository;
     private final AdminRepository adminRepository;
     private final NotificationService notificationService;
     private final AuditLogService auditLogService;
@@ -48,6 +49,21 @@ public class AdminService {
         company.setApprovalStatus(approve 
             ? Company.ApprovalStatus.APPROVED 
             : Company.ApprovalStatus.REJECTED);
+        
+        // If approved and company doesn't have a user (created by lecturer), create one
+        if (approve && company.getUser() == null) {
+            User newUser = new User();
+            newUser.setEmail(company.getEmail() != null ? company.getEmail() : 
+                            company.getName().toLowerCase().replaceAll("\\s+", "") + "@company.temp");
+            newUser.setName(company.getName());
+            newUser.setRole(User.Role.COMPANY);
+            // Note: Password will need to be set by company via email verification or admin
+            User savedUser = userRepository.save(newUser);
+            company.setUser(savedUser);
+            
+            log.info("Created user account for company: {} with email: {}", 
+                    company.getName(), savedUser.getEmail());
+        }
         
         Company saved = companyRepository.save(company);
         
@@ -78,6 +94,20 @@ public class AdminService {
                 "Company",
                 company.getId(),
                 approve ? Notification.Priority.HIGH : Notification.Priority.NORMAL
+            );
+        }
+        
+        // Notification to lecturer who created the company
+        if (approve && company.getLecturer() != null && company.getLecturer().getUser() != null) {
+            notificationService.createNotification(
+                company.getLecturer().getUser(),
+                Notification.NotificationType.COMPANY_APPROVED,
+                "✅ Công ty đã được phê duyệt",
+                "Công ty " + company.getName() + " mà bạn đề xuất đã được admin phê duyệt.",
+                "/lecturer/companies",
+                "Company",
+                company.getId(),
+                Notification.Priority.NORMAL
             );
         }
         

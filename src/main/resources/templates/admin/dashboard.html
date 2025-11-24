@@ -143,7 +143,7 @@
                 </td>
               </tr>
               <tr th:each="company : ${pendingCompanies}">
-                <td th:text="${company.name}">Công ty ABC</td>
+                <td th:text="${company.name ?: 'N/A'}">Công ty ABC</td>
                 <td th:text="${company.address ?: 'N/A'}">Địa chỉ</td>
                 <td th:text="${company.user != null ? company.user.email : (company.email ?: 'N/A')}">email@example.com</td>
                 <td th:text="${company.createdAt != null ? #temporals.format(company.createdAt, 'dd/MM/yyyy') : 'N/A'}">01/01/2024</td>
@@ -152,14 +152,16 @@
                     <form th:action="@{/admin/approve-company/{id}(id=${company.id})}" method="post" style="display: inline;" th:id="'approveForm' + ${company.id}">
                       <input type="hidden" name="approve" value="true">
                       <button type="button" class="btn-sm btn-success" 
-                              th:onclick="'confirmApprove(' + ${company.id} + ', \'' + ${company.name} + '\')'">
+                              th:attr="data-company-id=${company.id}, data-company-name=${company.name ?: 'N/A'}"
+                              onclick="confirmApprove(this.dataset.companyId, this.dataset.companyName)">
                         <i class="fas fa-check"></i> Duyệt
                       </button>
                     </form>
                     <form th:action="@{/admin/approve-company/{id}(id=${company.id})}" method="post" style="display: inline;" th:id="'rejectForm' + ${company.id}">
                       <input type="hidden" name="approve" value="false">
                       <button type="button" class="btn-sm btn-danger"
-                              th:onclick="'confirmReject(' + ${company.id} + ', \'' + ${company.name} + '\')'">
+                              th:attr="data-company-id=${company.id}, data-company-name=${company.name ?: 'N/A'}"
+                              onclick="confirmReject(this.dataset.companyId, this.dataset.companyName)">
                         <i class="fas fa-times"></i> Từ chối
                       </button>
                     </form>

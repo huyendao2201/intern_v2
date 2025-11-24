@@ -116,7 +116,7 @@ public class AdminController {
             model.addAttribute("error", "Lỗi khi tải dữ liệu dashboard: " + e.getMessage());
         }
         
-        return "admin/dashboard-simple";
+        return "admin/dashboard";
     }
 
     @GetMapping("/company-approval")

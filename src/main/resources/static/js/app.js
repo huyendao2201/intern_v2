@@ -317,9 +317,42 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 // ============================================
+// Confirm Dialog Functions
+// ============================================
+function showConfirmDialog(title, message, onConfirm) {
+    const dialog = document.getElementById('confirmDialog');
+    const titleEl = document.getElementById('confirmTitle');
+    const messageEl = document.getElementById('confirmMessage');
+    const confirmBtn = document.getElementById('confirmBtn');
+    
+    if (!dialog) {
+        console.error('Confirm dialog element not found');
+        return;
+    }
+    
+    titleEl.textContent = title;
+    messageEl.textContent = message;
+    dialog.style.display = 'flex';
+    
+    confirmBtn.onclick = function() {
+        closeConfirmDialog();
+        if (onConfirm) onConfirm();
+    };
+}
+
+function closeConfirmDialog() {
+    const dialog = document.getElementById('confirmDialog');
+    if (dialog) {
+        dialog.style.display = 'none';
+    }
+}
+
+// ============================================
 // Expose global functions
 // ============================================
 window.showToast = showToast;
 window.openModal = openModal;
 window.closeModal = closeModal;
+window.showConfirmDialog = showConfirmDialog;
+window.closeConfirmDialog = closeConfirmDialog;
 
