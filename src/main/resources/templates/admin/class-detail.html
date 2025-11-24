@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Chi tiết lớp học')}"></head>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <div class="header-content">
+          <h1><i class="fas fa-school"></i> Chi tiết lớp học</h1>
+          <p class="header-subtitle" th:text="${studentClass.classCode} + ' - ' + ${studentClass.className}"></p>
+        </div>
+        <div class="header-actions">
+          <a th:href="@{/admin/classes/{id}/import-students(id=${studentClass.id})}" 
+             class="btn btn-success">
+            <i class="fas fa-user-plus"></i> Import sinh viên
+          </a>
+          <a th:href="@{/admin/classes/{id}/edit(id=${studentClass.id})}" 
+             class="btn btn-warning">
+            <i class="fas fa-edit"></i> Chỉnh sửa
+          </a>
+          <a th:href="@{/admin/classes}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Quay lại
+          </a>
+        </div>
+      </div>
+
+      <div th:if="${success}" class="alert alert-success">
+        <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+      </div>
+      <div th:if="${error}" class="alert alert-error">
+        <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+      </div>
+
+      <!-- Class Info -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2><i class="fas fa-info-circle"></i> Thông tin lớp học</h2>
+        </div>
+        <div class="info-grid">
+          <div class="info-item">
+            <label><i class="fas fa-id-card"></i> Mã lớp:</label>
+            <span th:text="${studentClass.classCode}"></span>
+          </div>
+          <div class="info-item">
+            <label><i class="fas fa-school"></i> Tên lớp:</label>
+            <span th:text="${studentClass.className}"></span>
+          </div>
+          <div class="info-item">
+            <label><i class="fas fa-graduation-cap"></i> Ngành:</label>
+            <span th:text="${studentClass.major ?: 'Chưa có'}"></span>
+          </div>
+          <div class="info-item">
+            <label><i class="fas fa-calendar"></i> Năm học:</label>
+            <span th:text="${studentClass.academicYear ?: 'Chưa có'}"></span>
+          </div>
+          <div class="info-item">
+            <label><i class="fas fa-building"></i> Khoa:</label>
+            <span th:text="${studentClass.department ?: 'Chưa có'}"></span>
+          </div>
+          <div class="info-item">
+            <label><i class="fas fa-user-tie"></i> GVCN:</label>
+            <span th:text="${studentClass.classAdvisor != null ? studentClass.classAdvisor.user.name : 'Chưa có'}"></span>
+          </div>
+          <div class="info-item">
+            <label><i class="fas fa-users"></i> Sĩ số:</label>
+            <span class="badge badge-primary" th:text="${studentClass.totalStudents}"></span>
+          </div>
+          <div class="info-item">
+            <label><i class="fas fa-toggle-on"></i> Trạng thái:</label>
+            <span th:if="${studentClass.isActive}" class="badge badge-success">
+              <i class="fas fa-check"></i> Hoạt động
+            </span>
+            <span th:unless="${studentClass.isActive}" class="badge badge-secondary">
+              <i class="fas fa-times"></i> Không hoạt động
+            </span>
+          </div>
+        </div>
+        
+        <div th:if="${studentClass.description}" class="mt-3">
+          <label><i class="fas fa-align-left"></i> Mô tả:</label>
+          <p th:text="${studentClass.description}"></p>
+        </div>
+
+        <!-- Actions -->
+        <div class="action-buttons mt-3">
+          <form th:action="@{/admin/classes/{id}/toggle-status(id=${studentClass.id})}" 
+                method="post" style="display: inline;">
+            <button type="submit" class="btn btn-info">
+              <i th:class="${studentClass.isActive ? 'fas fa-ban' : 'fas fa-check'}"></i>
+              <span th:text="${studentClass.isActive ? 'Vô hiệu hóa' : 'Kích hoạt'}"></span>
+            </button>
+          </form>
+          
+          <form th:if="${studentClass.classAdvisor == null}" 
+                th:action="@{/admin/classes/{id}/assign-advisor(id=${studentClass.id})}" 
+                method="post" style="display: inline;">
+            <select name="lecturerId" required class="form-select" style="display: inline-block; width: auto;">
+              <option value="">-- Chọn GVCN --</option>
+              <option th:each="lecturer : ${lecturers}" 
+                      th:value="${lecturer.id}" 
+                      th:text="${lecturer.user.name}"></option>
+            </select>
+            <button type="submit" class="btn btn-primary">
+              <i class="fas fa-user-check"></i> Phân công GVCN
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Students List -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2><i class="fas fa-users"></i> Danh sách sinh viên</h2>
+          <span class="badge badge-info" th:text="${students.size()} + ' sinh viên'"></span>
+        </div>
+        
+        <div th:if="${students.empty}" class="empty-state">
+          <i class="fas fa-users fa-3x"></i>
+          <p>Chưa có sinh viên nào trong lớp</p>
+          <a th:href="@{/admin/classes/{id}/import-students(id=${studentClass.id})}" 
+             class="btn btn-primary">
+            <i class="fas fa-user-plus"></i> Import sinh viên
+          </a>
+        </div>
+
+        <div th:unless="${students.empty}" class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>STT</th>
+                <th>Mã SV</th>
+                <th>Họ và tên</th>
+                <th>Email</th>
+                <th>Số điện thoại</th>
+                <th>Địa chỉ</th>
+                <th>GVHD</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="student, iterStat : ${students}">
+                <td th:text="${iterStat.count}"></td>
+                <td><strong th:text="${student.studentCode}"></strong></td>
+                <td th:text="${student.user.name}"></td>
+                <td th:text="${student.user.email}"></td>
+                <td th:text="${student.phone ?: '-'}"></td>
+                <td th:text="${student.address ?: '-'}"></td>
+                <td th:text="${student.lecturer != null ? student.lecturer.user.name : 'Chưa có'}"></td>
+                <td>
+                  <a th:href="@{/admin/students/{id}(id=${student.id})}" 
+                     class="btn-sm btn-info"
+                     title="Xem & Sửa">
+                    <i class="fas fa-edit"></i>
+                  </a>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <style>
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+      margin-top: 1rem;
+    }
+    
+    .info-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    
+    .info-item label {
+      font-weight: 600;
+      color: #495057;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    
+    .info-item label i {
+      color: #667eea;
+    }
+    
+    .info-item span {
+      font-size: 1rem;
+      color: #212529;
+    }
+    
+    .action-buttons {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: #6c757d;
+    }
+    
+    .empty-state i {
+      color: #dee2e6;
+      margin-bottom: 1rem;
+    }
+    
+    .empty-state p {
+      font-size: 1.1rem;
+      margin-bottom: 1.5rem;
+    }
+    
+    .mt-3 {
+      margin-top: 1rem;
+    }
+    
+    .badge {
+      display: inline-block;
+      padding: 0.35rem 0.65rem;
+      border-radius: 4px;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+    
+    .badge-primary {
+      background: #667eea;
+      color: white;
+    }
+    
+    .badge-success {
+      background: #4caf50;
+      color: white;
+    }
+    
+    .badge-secondary {
+      background: #6c757d;
+      color: white;
+    }
+    
+    .badge-info {
+      background: #17a2b8;
+      color: white;
+    }
+  </style>
+</body>
+</html>

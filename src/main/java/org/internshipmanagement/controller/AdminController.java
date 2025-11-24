@@ -3,8 +3,14 @@ package org.internshipmanagement.controller;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.internshipmanagement.model.*;
+import org.internshipmanagement.dto.StudentBulkImportResult;
+import org.internshipmanagement.dto.StudentImportDTO;
 import org.internshipmanagement.service.AdminService;
+import org.internshipmanagement.service.DashboardService;
 import org.internshipmanagement.service.ReportExportService;
+import org.internshipmanagement.service.StudentImportService;
+import org.internshipmanagement.service.StudentCompanyProposalService;
+import org.internshipmanagement.service.UserService;
 import org.internshipmanagement.repository.StudentRepository;
 import org.internshipmanagement.repository.LecturerRepository;
 import org.internshipmanagement.repository.InternshipPeriodRepository;
@@ -13,6 +19,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -22,6 +29,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
@@ -35,39 +43,80 @@ import java.util.Map;
 public class AdminController {
 
     private final AdminService adminService;
+    private final DashboardService dashboardService;
     private final ReportExportService reportExportService;
+    private final StudentImportService studentImportService;
+    private final StudentCompanyProposalService proposalService;
+    private final UserService userService;
     private final StudentRepository studentRepository;
     private final LecturerRepository lecturerRepository;
     private final InternshipPeriodRepository internshipPeriodRepository;
     private final InternshipRegistrationRepository internshipRegistrationRepository;
+    private final org.internshipmanagement.repository.CompanyRepository companyRepository;
 
     @GetMapping("/dashboard")
     public String dashboard(@RequestParam(defaultValue = "0") int periodPage,
-                           @RequestParam(defaultValue = "5") int periodSize,
+                           @RequestParam(defaultValue = "10") int periodSize,
                            @RequestParam(required = false) String periodKeyword,
                            @RequestParam(required = false) Boolean periodActive,
                            @RequestParam(required = false) Long periodLecturerId,
                            Model model) {
         try {
+            // Get dashboard statistics
+            DashboardService.DashboardStats stats = dashboardService.getAdminDashboardStats();
+            
+            // Get charts data
+            Map<String, Long> studentsByClass = dashboardService.getStudentsByClass();
+            Map<String, Long> registrationStatus = dashboardService.getRegistrationStatusDistribution();
+            Map<String, Long> companiesByStatus = dashboardService.getCompaniesByStatus();
+            
+            // Get recent activities
+            List<DashboardService.RecentActivity> recentActivities = dashboardService.getRecentActivities(10);
+            
+            // Get pending items for quick actions
             List<Company> pendingCompanies = adminService.getPendingCompanies(PageRequest.of(0, 5)).getContent();
             
             // Get periods with pagination and filters
             Pageable periodPageable = PageRequest.of(periodPage, periodSize);
             Page<InternshipPeriod> periods = adminService.getAllPeriods(periodKeyword, periodActive, periodLecturerId, periodPageable);
+            
+            // Get lecturers for filter
             List<Lecturer> lecturers = adminService.getAllLecturers();
             
+            model.addAttribute("stats", stats);
+            model.addAttribute("studentsByClass", studentsByClass);
+            model.addAttribute("registrationStatus", registrationStatus);
+            model.addAttribute("companiesByStatus", companiesByStatus);
+            model.addAttribute("recentActivities", recentActivities);
             model.addAttribute("pendingCompanies", pendingCompanies);
             model.addAttribute("periods", periods);
             model.addAttribute("lecturers", lecturers);
             model.addAttribute("periodKeyword", periodKeyword);
             model.addAttribute("periodActive", periodActive);
             model.addAttribute("periodLecturerId", periodLecturerId);
+            
+            log.info("Dashboard loaded successfully with {} students, {} companies", 
+                stats.getTotalStudents(), stats.getTotalCompanies());
         } catch (Exception e) {
             log.error("Error loading admin dashboard", e);
+            e.printStackTrace();
+            
+            // Set default values to prevent template errors
+            model.addAttribute("stats", new DashboardService.DashboardStats());
+            model.addAttribute("studentsByClass", new HashMap<>());
+            model.addAttribute("registrationStatus", new HashMap<>());
+            model.addAttribute("companiesByStatus", new HashMap<>());
+            model.addAttribute("recentActivities", List.of());
+            model.addAttribute("pendingCompanies", List.of());
+            model.addAttribute("periods", Page.empty());
+            model.addAttribute("lecturers", List.of());
+            model.addAttribute("periodKeyword", periodKeyword);
+            model.addAttribute("periodActive", periodActive);
+            model.addAttribute("periodLecturerId", periodLecturerId);
             model.addAttribute("error", "Lỗi khi tải dữ liệu dashboard: " + e.getMessage());
         }
         
-        return "admin/dashboard";
+        return "admin/dashboard-simple";
     }
 
     @GetMapping("/company-approval")
@@ -237,6 +286,9 @@ public class AdminController {
             
             // Ensure lists are not null
             if (students == null) students = List.of();
+            if (studentScores == null) studentScores = List.of();
+            if (periods == null) periods = List.of();
+            if (companies == null) companies = List.of();
             
             model.addAttribute("students", students);
             model.addAttribute("registrations", registrationsPage);
@@ -268,6 +320,7 @@ public class AdminController {
             model.addAttribute("students", List.of());
             model.addAttribute("registrations", Page.empty());
             model.addAttribute("evaluations", Page.empty());
+            model.addAttribute("studentScores", List.of());
             model.addAttribute("averageScore", 0.0);
             model.addAttribute("approvedCount", 0L);
             model.addAttribute("evaluatedStudentsCount", 0L);
@@ -374,22 +427,39 @@ public class AdminController {
 
     @PostMapping("/internship-periods/{periodId}/update")
     public String updatePeriod(@PathVariable Long periodId,
-                             @ModelAttribute InternshipPeriod period,
+                             @RequestParam String name,
+                             @RequestParam LocalDate startDate,
+                             @RequestParam LocalDate endDate,
+                             @RequestParam(required = false) LocalDate registrationStart,
+                             @RequestParam(required = false) LocalDate registrationEnd,
+                             @RequestParam(required = false) LocalDate reportDeadline,
+                             @RequestParam(required = false) String description,
+                             @RequestParam(required = false, defaultValue = "false") Boolean active,
                              @RequestParam(required = false) Long lecturerId,
                              RedirectAttributes redirectAttributes) {
         try {
-            // Set lecturer before updating period
+            InternshipPeriod existingPeriod = internshipPeriodRepository.findById(periodId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy kỳ thực tập!"));
+            
+            existingPeriod.setName(name);
+            existingPeriod.setStartDate(startDate);
+            existingPeriod.setEndDate(endDate);
+            existingPeriod.setRegistrationStart(registrationStart);
+            existingPeriod.setRegistrationEnd(registrationEnd);
+            existingPeriod.setReportDeadline(reportDeadline);
+            existingPeriod.setDescription(description);
+            existingPeriod.setActive(active);
+            
+            // Set lecturer
             if (lecturerId != null) {
-                Lecturer lecturer = adminService.getAllLecturers().stream()
-                    .filter(l -> l.getId().equals(lecturerId))
-                    .findFirst()
-                    .orElse(null);
-                period.setLecturer(lecturer);
+                Lecturer lecturer = lecturerRepository.findById(lecturerId).orElse(null);
+                existingPeriod.setLecturer(lecturer);
             } else {
-                period.setLecturer(null);
+                existingPeriod.setLecturer(null);
             }
-            adminService.updatePeriod(periodId, period);
-            redirectAttributes.addFlashAttribute("success", "Đã cập nhật kỳ thực tập!");
+            
+            internshipPeriodRepository.save(existingPeriod);
+            redirectAttributes.addFlashAttribute("success", "Đã cập nhật kỳ thực tập thành công!");
         } catch (Exception e) {
             log.error("Error updating period", e);
             redirectAttributes.addFlashAttribute("error", "Lỗi: " + e.getMessage());
@@ -503,14 +573,21 @@ public class AdminController {
         return "redirect:/admin/registrations";
     }
 
-    // Student Management
+    // Student Management - Redirect to class-based management
     @GetMapping("/students")
-    public String students(@RequestParam(defaultValue = "0") int page,
+    public String students() {
+        // Redirect to class management page
+        return "redirect:/admin/classes";
+    }
+    
+    // Old student list endpoint (kept for backward compatibility if needed)
+    @GetMapping("/students/all")
+    public String allStudents(@RequestParam(defaultValue = "0") int page,
                           @RequestParam(defaultValue = "10") int size,
                           @RequestParam(required = false) String keyword,
                           Model model) {
         try {
-            log.debug("Loading students page - page: {}, size: {}, keyword: {}", page, size, keyword);
+            log.debug("Loading all students page - page: {}, size: {}, keyword: {}", page, size, keyword);
             Pageable pageable = PageRequest.of(page, size);
             
             log.debug("Calling getAllStudents");
@@ -694,16 +771,13 @@ public class AdminController {
 
     @GetMapping("/companies/{companyId}")
     public String companyDetail(@PathVariable Long companyId, Model model) {
-        Company company = adminService.getAllCompanies(null, null, PageRequest.of(0, 1))
-            .getContent().stream()
-            .filter(c -> c.getId().equals(companyId))
-            .findFirst()
+        Company company = companyRepository.findById(companyId)
             .orElseThrow(() -> new RuntimeException("Company not found"));
         
         List<Lecturer> lecturers = adminService.getAllLecturers();
         model.addAttribute("company", company);
         model.addAttribute("lecturers", lecturers);
-        return "admin/company-detail";
+        return "admin/company-detail-simple";
     }
 
     @PostMapping("/companies/{companyId}/update")
@@ -731,6 +805,269 @@ public class AdminController {
             redirectAttributes.addFlashAttribute("error", "Lỗi: " + e.getMessage());
         }
         return "redirect:/admin/companies";
+    }
+
+    // ==================== STUDENT BULK IMPORT ====================
+
+    /**
+     * Show student bulk import form
+     */
+    @GetMapping("/students/bulk-import")
+    public String showBulkImportForm(Model model) {
+        model.addAttribute("studentDTO", new StudentImportDTO());
+        return "admin/student-bulk-import";
+    }
+
+    /**
+     * Add single student manually
+     */
+    @PostMapping("/students/add-manual")
+    public String addStudentManually(@ModelAttribute StudentImportDTO studentDTO,
+                                    RedirectAttributes redirectAttributes) {
+        try {
+            studentImportService.addStudent(studentDTO);
+            redirectAttributes.addFlashAttribute("success", 
+                "Đã thêm sinh viên: " + studentDTO.getFullName());
+            log.info("Admin added student manually: {}", studentDTO.getStudentCode());
+        } catch (Exception e) {
+            log.error("Error adding student manually", e);
+            redirectAttributes.addFlashAttribute("error", "Lỗi: " + e.getMessage());
+        }
+        return "redirect:/admin/students/bulk-import";
+    }
+
+    /**
+     * Import students from Excel file
+     */
+    @PostMapping("/students/import-excel")
+    public String importStudentsFromExcel(@RequestParam("file") org.springframework.web.multipart.MultipartFile file,
+                                         RedirectAttributes redirectAttributes) {
+        try {
+            if (file.isEmpty()) {
+                redirectAttributes.addFlashAttribute("error", "Vui lòng chọn file Excel!");
+                return "redirect:/admin/students/bulk-import";
+            }
+
+            // Validate file extension
+            String filename = file.getOriginalFilename();
+            if (filename == null || !filename.toLowerCase().endsWith(".xlsx")) {
+                redirectAttributes.addFlashAttribute("error", 
+                    "File không hợp lệ! Vui lòng chọn file Excel (.xlsx)");
+                return "redirect:/admin/students/bulk-import";
+            }
+
+            StudentBulkImportResult result = studentImportService.importFromExcel(file);
+            
+            if (result.hasErrors()) {
+                redirectAttributes.addFlashAttribute("warning", 
+                    String.format("Import hoàn tất: %d thành công, %d thất bại", 
+                        result.getSuccessCount(), result.getFailureCount()));
+                redirectAttributes.addFlashAttribute("importResult", result);
+            } else {
+                redirectAttributes.addFlashAttribute("success", 
+                    String.format("Import thành công %d sinh viên!", result.getSuccessCount()));
+            }
+            
+            log.info("Admin imported students from Excel: {} success, {} failed", 
+                result.getSuccessCount(), result.getFailureCount());
+            
+        } catch (IOException e) {
+            log.error("Error reading Excel file", e);
+            redirectAttributes.addFlashAttribute("error", 
+                "Lỗi đọc file Excel: " + e.getMessage());
+        } catch (Exception e) {
+            log.error("Error importing students", e);
+            redirectAttributes.addFlashAttribute("error", 
+                "Lỗi import sinh viên: " + e.getMessage());
+        }
+        
+        return "redirect:/admin/students/bulk-import";
+    }
+
+    /**
+     * Download Excel template for student import
+     */
+    @GetMapping("/students/download-template")
+    public ResponseEntity<byte[]> downloadStudentTemplate() {
+        try {
+            byte[] template = studentImportService.generateExcelTemplate();
+            
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+            headers.setContentDispositionFormData("attachment", 
+                "Mau_Danh_Sach_Sinh_Vien.xlsx");
+            
+            return ResponseEntity.ok()
+                .headers(headers)
+                .body(template);
+                
+        } catch (Exception e) {
+            log.error("Error generating template", e);
+            return ResponseEntity.internalServerError().build();
+        }
+    }
+    
+    // ==================== COMPANY PROPOSALS ====================
+    
+    @GetMapping("/company-proposals")
+    public String companyProposals(@RequestParam(defaultValue = "0") int page,
+                                   @RequestParam(defaultValue = "10") int size,
+                                   @RequestParam(required = false) String keyword,
+                                   @RequestParam(required = false) String status,
+                                   @RequestParam(required = false) Long periodId,
+                                   Model model) {
+        try {
+            Pageable pageable = PageRequest.of(page, size);
+            
+            // Parse status
+            StudentCompanyProposal.ApprovalStatus approvalStatus = null;
+            if (status != null && !status.isEmpty()) {
+                try {
+                    approvalStatus = StudentCompanyProposal.ApprovalStatus.valueOf(status);
+                } catch (IllegalArgumentException e) {
+                    log.warn("Invalid status: {}", status);
+                }
+            }
+            
+            // Get proposals with filters
+            Page<StudentCompanyProposal> proposals = proposalService.getAllProposals(keyword, approvalStatus, periodId, pageable);
+            
+            // Get all periods for filter
+            List<InternshipPeriod> periods = internshipPeriodRepository.findAll();
+            
+            // Get statistics
+            long pendingCount = proposalService.getPendingProposalsCount();
+            
+            model.addAttribute("proposals", proposals);
+            model.addAttribute("periods", periods);
+            model.addAttribute("keyword", keyword);
+            model.addAttribute("selectedStatus", status);
+            model.addAttribute("selectedPeriodId", periodId);
+            model.addAttribute("pendingCount", pendingCount);
+            
+            log.info("Loaded {} company proposals", proposals.getTotalElements());
+            
+        } catch (Exception e) {
+            log.error("Error loading company proposals", e);
+            model.addAttribute("error", "Lỗi khi tải danh sách đề xuất: " + e.getMessage());
+        }
+        
+        return "admin/company-proposals";
+    }
+    
+    @PostMapping("/company-proposals/{proposalId}/approve")
+    public String approveProposal(@PathVariable Long proposalId,
+                                  RedirectAttributes redirectAttributes) {
+        try {
+            User currentUser = userService.getCurrentUser()
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng hiện tại"));
+            
+            StudentCompanyProposal proposal = proposalService.approveProposal(proposalId, currentUser);
+            
+            redirectAttributes.addFlashAttribute("success", 
+                "Đã duyệt đề xuất công ty: " + proposal.getCompanyName() + 
+                ". Công ty và đơn đăng ký đã được tạo tự động.");
+            
+            log.info("Admin {} approved proposal {}", currentUser.getEmail(), proposalId);
+            
+        } catch (Exception e) {
+            log.error("Error approving proposal", e);
+            redirectAttributes.addFlashAttribute("error", "Lỗi khi duyệt đề xuất: " + e.getMessage());
+        }
+        
+        return "redirect:/admin/company-proposals";
+    }
+    
+    @PostMapping("/company-proposals/{proposalId}/reject")
+    public String rejectProposal(@PathVariable Long proposalId,
+                                 @RequestParam String reason,
+                                 RedirectAttributes redirectAttributes) {
+        try {
+            User currentUser = userService.getCurrentUser()
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng hiện tại"));
+            
+            StudentCompanyProposal proposal = proposalService.rejectProposal(proposalId, reason, currentUser);
+            
+            redirectAttributes.addFlashAttribute("success", 
+                "Đã từ chối đề xuất công ty: " + proposal.getCompanyName());
+            
+            log.info("Admin {} rejected proposal {}", currentUser.getEmail(), proposalId);
+            
+        } catch (Exception e) {
+            log.error("Error rejecting proposal", e);
+            redirectAttributes.addFlashAttribute("error", "Lỗi khi từ chối đề xuất: " + e.getMessage());
+        }
+        
+        return "redirect:/admin/company-proposals";
+    }
+    
+    @GetMapping("/company-proposals/{proposalId}/details")
+    @ResponseBody
+    public ResponseEntity<?> getProposalDetails(@PathVariable Long proposalId) {
+        try {
+            StudentCompanyProposal proposal = proposalService.getProposalById(proposalId);
+            return ResponseEntity.ok(proposal);
+        } catch (RuntimeException e) {
+            log.error("Proposal not found: {}", proposalId);
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("error", e.getMessage()));
+        } catch (Exception e) {
+            log.error("Error getting proposal details", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(Map.of("error", e.getMessage()));
+        }
+    }
+    
+    // ==================== PERIOD PROPOSAL ACTIONS ====================
+    
+    @PostMapping("/periods/{periodId}/proposals/{proposalId}/approve")
+    public String approvePeriodProposal(@PathVariable Long periodId,
+                                       @PathVariable Long proposalId,
+                                       RedirectAttributes redirectAttributes) {
+        try {
+            User currentUser = userService.getCurrentUser()
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng hiện tại"));
+            
+            StudentCompanyProposal proposal = proposalService.approveProposal(proposalId, currentUser);
+            
+            redirectAttributes.addFlashAttribute("success", 
+                "Đã duyệt đề xuất công ty: " + proposal.getCompanyName() + 
+                ". Công ty và đơn đăng ký đã được tạo tự động.");
+            
+            log.info("Admin {} approved proposal {} from period {}", 
+                currentUser.getEmail(), proposalId, periodId);
+            
+        } catch (Exception e) {
+            log.error("Error approving proposal", e);
+            redirectAttributes.addFlashAttribute("error", "Lỗi khi duyệt đề xuất: " + e.getMessage());
+        }
+        
+        return "redirect:/admin/periods/" + periodId + "/details";
+    }
+    
+    @PostMapping("/periods/{periodId}/proposals/{proposalId}/reject")
+    public String rejectPeriodProposal(@PathVariable Long periodId,
+                                      @PathVariable Long proposalId,
+                                      @RequestParam String reason,
+                                      RedirectAttributes redirectAttributes) {
+        try {
+            User currentUser = userService.getCurrentUser()
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy người dùng hiện tại"));
+            
+            StudentCompanyProposal proposal = proposalService.rejectProposal(proposalId, reason, currentUser);
+            
+            redirectAttributes.addFlashAttribute("success", 
+                "Đã từ chối đề xuất công ty: " + proposal.getCompanyName());
+            
+            log.info("Admin {} rejected proposal {} from period {}", 
+                currentUser.getEmail(), proposalId, periodId);
+            
+        } catch (Exception e) {
+            log.error("Error rejecting proposal", e);
+            redirectAttributes.addFlashAttribute("error", "Lỗi khi từ chối đề xuất: " + e.getMessage());
+        }
+        
+        return "redirect:/admin/periods/" + periodId + "/details";
     }
 }
 

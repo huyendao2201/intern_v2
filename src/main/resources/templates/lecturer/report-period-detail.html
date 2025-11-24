@@ -110,7 +110,7 @@
                 <td th:text="${iterStat.count}">1</td>
                 <td>
                   <span th:if="${report.student != null and report.student.user != null}"
-                        th:text="${report.student.user.fullName != null ? report.student.user.fullName : 'N/A'}">
+                        th:text="${report.student.user.name != null ? report.student.user.name : 'N/A'}">
                     Tên sinh viên
                   </span>
                   <span th:if="${report.student == null or report.student.user == null}">N/A</span>

@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,8 +31,24 @@ public class StudentService {
     private final FileStorageService fileStorageService;
 
     public Optional<Student> getCurrentStudent() {
-        return userService.getCurrentUser()
-            .flatMap(user -> studentRepository.findByUser(user));
+        try {
+            log.info("Getting current student...");
+            Optional<User> currentUser = userService.getCurrentUser();
+            log.info("Current user: {}", currentUser.isPresent() ? currentUser.get().getEmail() : "NONE");
+            
+            if (currentUser.isEmpty()) {
+                log.warn("No current user found");
+                return Optional.empty();
+            }
+            
+            Optional<Student> student = studentRepository.findByUser(currentUser.get());
+            log.info("Student found: {}", student.isPresent() ? "YES (ID: " + student.get().getId() + ")" : "NO");
+            
+            return student;
+        } catch (Exception e) {
+            log.error("Error in getCurrentStudent", e);
+            throw e;
+        }
     }
 
     public List<InternshipPeriod> getAvailablePeriods() {
@@ -236,26 +253,39 @@ public class StudentService {
     @Transactional(readOnly = true)
     public List<ReportPeriod> getAvailableReportPeriods() {
         try {
-            Optional<InternshipRegistration> registrationOpt = getActiveRegistration();
-            if (registrationOpt.isEmpty()) {
-                log.debug("No active registration found");
-                return List.of();
-            }
-            
-            InternshipRegistration registration = registrationOpt.get();
-            if (registration.getPeriod() == null) {
-                log.warn("Registration has no period");
+            // Get all registrations (not just active one)
+            List<InternshipRegistration> registrations = getMyRegistrations();
+            if (registrations.isEmpty()) {
+                log.debug("No registrations found");
                 return List.of();
             }
             
             LocalDate now = LocalDate.now();
             
-            List<ReportPeriod> reportPeriods = reportPeriodRepository.findByPeriodAndActive(registration.getPeriod(), true);
-            if (reportPeriods == null) {
-                return List.of();
+            // Get report periods from all internship periods
+            List<ReportPeriod> allReportPeriods = new ArrayList<>();
+            for (InternshipRegistration registration : registrations) {
+                if (registration.getPeriod() != null) {
+                    List<ReportPeriod> periods = reportPeriodRepository.findByPeriodAndActive(registration.getPeriod(), true);
+                    if (periods != null) {
+                        allReportPeriods.addAll(periods);
+                    }
+                }
             }
             
-            List<ReportPeriod> filtered = reportPeriods.stream()
+            // Also get report periods created by student's companies
+            for (InternshipRegistration registration : registrations) {
+                if (registration.getCompany() != null) {
+                    List<ReportPeriod> companyPeriods = reportPeriodRepository.findByCompanyAndActive(registration.getCompany(), true);
+                    if (companyPeriods != null) {
+                        allReportPeriods.addAll(companyPeriods);
+                    }
+                }
+            }
+            
+            // Remove duplicates and filter by submission date
+            List<ReportPeriod> filtered = allReportPeriods.stream()
+                .distinct()
                 .filter(rp -> rp.getSubmissionStart() != null && rp.getSubmissionEnd() != null)
                 .filter(rp -> !now.isBefore(rp.getSubmissionStart()) && !now.isAfter(rp.getSubmissionEnd()))
                 .sorted((a, b) -> a.getSequenceNumber().compareTo(b.getSequenceNumber()))
@@ -359,14 +389,30 @@ public class StudentService {
         Student student = getCurrentStudent()
             .orElseThrow(() -> new RuntimeException("Student not found"));
         
-        InternshipRegistration registration = getActiveRegistration()
-            .orElseThrow(() -> new RuntimeException("No active registration found. Please register for an internship period first."));
-
         ReportPeriod reportPeriod = reportPeriodRepository.findByIdWithJoins(reportPeriodId)
             .orElseThrow(() -> new RuntimeException("Report period not found"));
 
-        // Check if report period belongs to the same internship period
-        if (!reportPeriod.getPeriod().getId().equals(registration.getPeriod().getId())) {
+        // Find the registration that matches this report period
+        List<InternshipRegistration> allRegistrations = getMyRegistrations();
+        InternshipRegistration registration = null;
+        
+        // Check if report period belongs to any of student's internship periods
+        if (reportPeriod.getPeriod() != null) {
+            registration = allRegistrations.stream()
+                .filter(r -> r.getPeriod() != null && r.getPeriod().getId().equals(reportPeriod.getPeriod().getId()))
+                .findFirst()
+                .orElse(null);
+        }
+        
+        // Check if report period belongs to any of student's companies
+        if (registration == null && reportPeriod.getCompany() != null) {
+            registration = allRegistrations.stream()
+                .filter(r -> r.getCompany() != null && r.getCompany().getId().equals(reportPeriod.getCompany().getId()))
+                .findFirst()
+                .orElse(null);
+        }
+        
+        if (registration == null) {
             throw new RuntimeException("Đợt báo cáo không thuộc đợt thực tập của bạn");
         }
 

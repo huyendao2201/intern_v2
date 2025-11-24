@@ -38,7 +38,7 @@
             </div>
             <div>
               <label>Email:</label>
-              <p th:text="${company.email ?: company.user?.email}">email@example.com</p>
+              <p th:text="${company.email != null ? company.email : (company.user != null ? company.user.email : 'N/A')}">email@example.com</p>
             </div>
             <div>
               <label>Trạng thái:</label>
@@ -91,10 +91,10 @@
                 </td>
               </tr>
               <tr th:each="request : ${requests}">
-                <td th:text="${request.student.studentCode}">SV001</td>
-                <td th:text="${request.student.user.fullName}">Nguyễn Văn A</td>
-                <td th:text="${request.student.user.email}">email@example.com</td>
-                <td th:text="${#temporals.format(request.createdAt, 'dd/MM/yyyy')}">01/01/2024</td>
+                <td th:text="${request.student != null ? request.student.studentCode : 'N/A'}">SV001</td>
+                <td th:text="${request.student != null and request.student.user != null ? request.student.user.name : 'N/A'}">Nguyễn Văn A</td>
+                <td th:text="${request.student != null and request.student.user != null ? request.student.user.email : 'N/A'}">email@example.com</td>
+                <td th:text="${request.createdAt != null ? #temporals.format(request.createdAt, 'dd/MM/yyyy') : 'N/A'}">01/01/2024</td>
                 <td>
                   <span class="badge badge-success" th:if="${request.status != null && request.status.name() == 'APPROVED'}">Đã chấp nhận</span>
                   <span class="badge badge-danger" th:if="${request.status != null && request.status.name() == 'REJECTED'}">Đã từ chối</span>

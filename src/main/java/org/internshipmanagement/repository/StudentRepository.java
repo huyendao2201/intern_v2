@@ -1,6 +1,7 @@
 package org.internshipmanagement.repository;
 
 import org.internshipmanagement.model.Student;
+import org.internshipmanagement.model.StudentClass;
 import org.internshipmanagement.model.User;
 import org.internshipmanagement.model.Lecturer;
 import org.springframework.data.domain.Page;
@@ -39,5 +40,15 @@ public interface StudentRepository extends JpaRepository<Student, Long> {
     
     @Query("SELECT DISTINCT s FROM Student s LEFT JOIN FETCH s.user WHERE s.lecturer = :lecturer")
     List<Student> findByLecturerWithUser(@Param("lecturer") Lecturer lecturer);
+    
+    // Methods for StudentClass relationship
+    List<Student> findByStudentClass(StudentClass studentClass);
+    
+    @Query("SELECT s FROM Student s WHERE s.studentClass = :studentClass " +
+           "ORDER BY s.studentCode ASC")
+    List<Student> findByStudentClassOrderByStudentCode(@Param("studentClass") StudentClass studentClass);
+    
+    @Query("SELECT COUNT(s) FROM Student s WHERE s.studentClass = :studentClass")
+    Long countByStudentClass(@Param("studentClass") StudentClass studentClass);
 }
 

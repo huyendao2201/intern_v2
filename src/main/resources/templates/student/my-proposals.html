@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Đơn đề xuất công ty')}"></head>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <h1><i class="fas fa-list-alt"></i> Đơn đề xuất công ty của tôi</h1>
+        <a th:href="@{/student/propose-company}" class="btn-primary">
+          <i class="fas fa-plus"></i> Đề xuất công ty mới
+        </a>
+      </div>
+
+      <!-- Success/Error Messages -->
+      <div th:if="${success}">
+        <div th:replace="~{fragments/ux-components :: success-message(${success})}"></div>
+      </div>
+      <div th:if="${error}">
+        <div th:replace="~{fragments/ux-components :: error-message(${error})}"></div>
+      </div>
+
+      <!-- Proposals List -->
+      <div class="proposals-container">
+        <div th:if="${proposals.isEmpty()}" class="empty-state">
+          <i class="fas fa-inbox"></i>
+          <h3>Chưa có đơn đề xuất nào</h3>
+          <p>Bạn chưa gửi đơn đề xuất công ty nào</p>
+          <a th:href="@{/student/propose-company}" class="btn-primary">
+            <i class="fas fa-plus"></i> Đề xuất công ty ngay
+          </a>
+        </div>
+
+        <div th:each="proposal : ${proposals}" class="proposal-card">
+          <div class="proposal-header">
+            <div>
+              <h3 th:text="${proposal.companyName}">Công ty ABC</h3>
+              <p class="proposal-position" th:text="${proposal.internshipPosition}">Vị trí thực tập</p>
+            </div>
+            <span class="status-badge" 
+                  th:classappend="${proposal.status.badgeColor}"
+                  th:text="${proposal.status.displayName}">
+              Status
+            </span>
+          </div>
+
+          <div class="proposal-body">
+            <div class="proposal-info">
+              <div class="info-item">
+                <i class="fas fa-calendar-alt"></i>
+                <span>Đợt: <strong th:text="${proposal.period.name}">Period</strong></span>
+              </div>
+              <div class="info-item">
+                <i class="fas fa-map-marker-alt"></i>
+                <span th:text="${proposal.companyAddress}">Address</span>
+              </div>
+              <div class="info-item">
+                <i class="fas fa-phone"></i>
+                <span th:text="${proposal.companyPhone}">Phone</span>
+              </div>
+              <div class="info-item">
+                <i class="fas fa-envelope"></i>
+                <span th:text="${proposal.companyEmail}">Email</span>
+              </div>
+              <div class="info-item">
+                <i class="fas fa-user-tie"></i>
+                <span>Liên hệ: <strong th:text="${proposal.contactPersonName + ' (' + proposal.contactPersonPosition + ')'}">Contact</strong></span>
+              </div>
+              <div class="info-item">
+                <i class="fas fa-clock"></i>
+                <span>Gửi lúc: <strong th:text="${#temporals.format(proposal.submittedAt, 'dd/MM/yyyy HH:mm')}">Date</strong></span>
+              </div>
+            </div>
+
+            <div th:if="${proposal.internshipDescription != null}" class="proposal-description">
+              <h4>Mô tả công việc:</h4>
+              <p th:text="${proposal.internshipDescription}">Description</p>
+            </div>
+
+            <div th:if="${proposal.status.name() == 'REJECTED' && proposal.rejectionReason != null}" 
+                 class="rejection-reason">
+              <h4><i class="fas fa-exclamation-triangle"></i> Lý do từ chối:</h4>
+              <p th:text="${proposal.rejectionReason}">Reason</p>
+            </div>
+
+            <div th:if="${proposal.status.name() == 'APPROVED' && proposal.registration != null}" 
+                 class="approval-info">
+              <h4><i class="fas fa-check-circle"></i> Đã được duyệt!</h4>
+              <p>Đơn đăng ký thực tập đã được tạo. 
+                 <a th:href="@{/student/dashboard}">Xem chi tiết</a>
+              </p>
+            </div>
+          </div>
+
+          <div class="proposal-footer">
+            <div class="proposal-files">
+              <span th:if="${proposal.acceptanceLetterPath != null}">
+                <i class="fas fa-file-pdf"></i> Giấy xác nhận
+              </span>
+              <span th:if="${proposal.additionalDocumentPath != null}">
+                <i class="fas fa-file"></i> Tài liệu bổ sung
+              </span>
+            </div>
+            <a th:href="@{/proposal/{id}(id=${proposal.id})}" class="btn-sm btn-secondary">
+              <i class="fas fa-eye"></i> Xem chi tiết
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pagination -->
+      <div th:if="${proposals.totalPages > 1}" class="pagination-wrapper">
+        <div class="pagination">
+          <a th:if="${proposals.hasPrevious()}" 
+             th:href="@{/student/my-proposals(page=${proposals.number - 1}, size=${proposals.size})}" 
+             class="page-link">
+            <i class="fas fa-chevron-left"></i> Trước
+          </a>
+          
+          <div class="page-info">
+            Trang <strong th:text="${proposals.number + 1}">1</strong> / 
+            <strong th:text="${proposals.totalPages}">1</strong>
+          </div>
+          
+          <a th:if="${proposals.hasNext()}" 
+             th:href="@{/student/my-proposals(page=${proposals.number + 1}, size=${proposals.size})}" 
+             class="page-link">
+            Sau <i class="fas fa-chevron-right"></i>
+          </a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script th:src="@{/js/app.js}"></script>
+  <style>
+    .proposals-container {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .proposal-card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .proposal-card:hover {
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+      transform: translateY(-2px);
+    }
+
+    .proposal-header {
+      padding: 1.5rem;
+      background: linear-gradient(135deg, var(--light-bg), white);
+      border-bottom: 2px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .proposal-header h3 {
+      margin: 0 0 0.5rem 0;
+      color: var(--text-dark);
+      font-size: 1.3rem;
+    }
+
+    .proposal-position {
+      margin: 0;
+      color: var(--text-light);
+      font-size: 0.95rem;
+    }
+
+    .status-badge {
+      padding: 0.5rem 1rem;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .status-badge.success {
+      background: rgba(67, 233, 123, 0.2);
+      color: #2ecc71;
+    }
+
+    .status-badge.warning {
+      background: rgba(250, 112, 154, 0.2);
+      color: #f39c12;
+    }
+
+    .status-badge.danger {
+      background: rgba(245, 87, 108, 0.2);
+      color: #e74c3c;
+    }
+
+    .status-badge.info {
+      background: rgba(79, 172, 254, 0.2);
+      color: #3498db;
+    }
+
+    .proposal-body {
+      padding: 1.5rem;
+    }
+
+    .proposal-info {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .info-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      color: var(--text-light);
+      font-size: 0.9rem;
+    }
+
+    .info-item i {
+      color: var(--primary-color);
+      width: 20px;
+    }
+
+    .proposal-description,
+    .rejection-reason,
+    .approval-info {
+      margin-top: 1.5rem;
+      padding: 1rem;
+      border-radius: 8px;
+    }
+
+    .proposal-description {
+      background: var(--light-bg);
+    }
+
+    .rejection-reason {
+      background: rgba(245, 87, 108, 0.1);
+      border-left: 4px solid #e74c3c;
+    }
+
+    .approval-info {
+      background: rgba(67, 233, 123, 0.1);
+      border-left: 4px solid #2ecc71;
+    }
+
+    .proposal-description h4,
+    .rejection-reason h4,
+    .approval-info h4 {
+      margin: 0 0 0.5rem 0;
+      color: var(--text-dark);
+      font-size: 0.95rem;
+    }
+
+    .proposal-description p,
+    .rejection-reason p,
+    .approval-info p {
+      margin: 0;
+      color: var(--text-light);
+      line-height: 1.6;
+    }
+
+    .proposal-footer {
+      padding: 1rem 1.5rem;
+      background: var(--light-bg);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .proposal-files {
+      display: flex;
+      gap: 1rem;
+      font-size: 0.85rem;
+      color: var(--text-light);
+    }
+
+    .proposal-files span {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    @media (max-width: 768px) {
+      .proposal-header {
+        flex-direction: column;
+        gap: 1rem;
+      }
+
+      .proposal-info {
+        grid-template-columns: 1fr;
+      }
+
+      .proposal-footer {
+        flex-direction: column;
+        gap: 1rem;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</body>
+</html>

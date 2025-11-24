@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Chi tiết công ty')}"></head>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <div class="header-content">
+          <h1>Chi tiết công ty</h1>
+        </div>
+      </div>
+
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>Thông tin công ty</h2>
+          <a th:href="@{/admin/companies}" class="btn-secondary">Quay lại</a>
+        </div>
+        
+        <div class="card">
+          <form th:action="@{/admin/companies/{id}/update(id=${company.id})}" method="post" class="form">
+            <input type="hidden" name="id" th:value="${company.id}">
+            
+            <div class="form-group">
+              <label for="name">Tên công ty *</label>
+              <input type="text" id="name" name="name" th:value="${company.name}" class="form-control" required>
+            </div>
+            
+            <div class="form-group">
+              <label for="email">Email *</label>
+              <input type="email" id="email" name="email" th:value="${company.email}" class="form-control" required>
+            </div>
+            
+            <div class="form-group">
+              <label for="industry">Ngành nghề</label>
+              <input type="text" id="industry" name="industry" th:value="${company.industry}" class="form-control">
+            </div>
+            
+            <div class="form-group">
+              <label for="phone">Số điện thoại</label>
+              <input type="tel" id="phone" name="phone" th:value="${company.phone}" class="form-control">
+            </div>
+            
+            <div class="form-group">
+              <label for="website">Website</label>
+              <input type="url" id="website" name="website" th:value="${company.website}" class="form-control">
+            </div>
+            
+            <div class="form-group">
+              <label for="address">Địa chỉ</label>
+              <textarea id="address" name="address" class="form-control" rows="2" th:text="${company.address}"></textarea>
+            </div>
+            
+            <div class="form-group">
+              <label for="description">Mô tả</label>
+              <textarea id="description" name="description" class="form-control" rows="3" th:text="${company.description}"></textarea>
+            </div>
+            
+            <div class="form-group">
+              <label for="contactPerson">Người liên hệ</label>
+              <input type="text" id="contactPerson" name="contactPerson" th:value="${company.contactPerson}" class="form-control">
+            </div>
+            
+            <div class="form-group">
+              <label for="lecturer">Giảng viên phụ trách</label>
+              <select id="lecturer" name="lecturer.id" class="form-control">
+                <option value="">-- Chưa phân công --</option>
+                <option th:each="lect : ${lecturers}" 
+                        th:if="${lect != null and lect.user != null}"
+                        th:value="${lect.id}"
+                        th:selected="${company.lecturer != null and company.lecturer.id == lect.id}"
+                        th:text="${lect.user.name} + ' (' + ${lect.lecturerCode} + ')'">
+                </option>
+              </select>
+            </div>
+            
+            <div class="form-group">
+              <label for="approvalStatus">Trạng thái</label>
+              <select id="approvalStatus" name="approvalStatus" class="form-control">
+                <option value="PENDING" th:selected="${company.approvalStatus.name() == 'PENDING'}">PENDING</option>
+                <option value="APPROVED" th:selected="${company.approvalStatus.name() == 'APPROVED'}">APPROVED</option>
+                <option value="REJECTED" th:selected="${company.approvalStatus.name() == 'REJECTED'}">REJECTED</option>
+              </select>
+            </div>
+            
+            <div class="form-actions" style="margin-top: 1.5rem; display: flex; gap: 1rem;">
+              <button type="submit" class="btn-primary">
+                <i class="fas fa-save"></i> Lưu thay đổi
+              </button>
+              <a th:href="@{/admin/companies}" class="btn-secondary">
+                <i class="fas fa-times"></i> Hủy
+              </a>
+              <button type="button" class="btn-danger" style="margin-left: auto;"
+                      onclick="if(confirm('Bạn có chắc muốn xóa công ty này?')) { document.getElementById('deleteForm').submit(); }">
+                <i class="fas fa-trash"></i> Xóa
+              </button>
+            </div>
+          </form>
+          
+          <form id="deleteForm" th:action="@{/admin/companies/{id}/delete(id=${company.id})}" method="post" style="display: none;"></form>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

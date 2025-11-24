@@ -72,7 +72,7 @@
           <div th:each="request : ${requests.content}" class="request-card">
             <div class="request-header">
               <div class="student-info">
-                <h3 th:text="${request != null and request.student != null and request.student.user != null ? request.student.user.fullName : 'N/A'}">Tên sinh viên</h3>
+                <h3 th:text="${request != null and request.student != null and request.student.user != null ? request.student.user.name : 'N/A'}">Tên sinh viên</h3>
                 <p class="student-code" th:text="${'Mã SV: ' + (request != null and request.student != null and request.student.studentCode != null ? request.student.studentCode : 'N/A')}">Mã SV: SV001</p>
               </div>
               <span class="badge" 

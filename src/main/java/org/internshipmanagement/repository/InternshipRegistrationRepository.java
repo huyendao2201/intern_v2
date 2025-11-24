@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -119,5 +120,22 @@ public interface InternshipRegistrationRepository extends JpaRepository<Internsh
         @Param("companyId") Long companyId,
         @Param("status") InternshipRegistration.RegistrationStatus status,
         Pageable pageable);
+    
+    // Dashboard statistics
+    long countByStatus(InternshipRegistration.RegistrationStatus status);
+    List<InternshipRegistration> findTop10ByOrderByCreatedAtDesc();
+    List<InternshipRegistration> findByCreatedAtAfter(LocalDateTime dateTime);
+    
+    // Period details methods
+    Page<InternshipRegistration> findByPeriod(InternshipPeriod period, Pageable pageable);
+    long countByPeriod(InternshipPeriod period);
+    long countByPeriodAndStatus(InternshipPeriod period, InternshipRegistration.RegistrationStatus status);
+    
+    @Query(value = "SELECT DISTINCT r FROM InternshipRegistration r " +
+           "LEFT JOIN FETCH r.student s " +
+           "LEFT JOIN FETCH s.user " +
+           "LEFT JOIN FETCH r.company c " +
+           "WHERE r.period = :period")
+    List<InternshipRegistration> findByPeriodWithJoins(@Param("period") InternshipPeriod period);
 }
 

@@ -42,5 +42,7 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
     
     @Query("SELECT DISTINCT c FROM Company c LEFT JOIN FETCH c.user WHERE c.lecturer = :lecturer")
     List<Company> findByLecturerWithUser(@Param("lecturer") Lecturer lecturer);
+    
+    // Dashboard statistics
+    long countByApprovalStatus(ApprovalStatus status);
 }
-

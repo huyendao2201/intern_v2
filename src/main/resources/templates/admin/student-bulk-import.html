@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Thêm danh sách sinh viên')}"></head>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <div class="header-content">
+          <h1><i class="fas fa-user-plus"></i> Thêm danh sách sinh viên</h1>
+          <p class="header-subtitle">
+            <i class="fas fa-info-circle"></i>
+            Thêm sinh viên theo lớp (nhập tay hoặc import từ Excel)
+          </p>
+        </div>
+        <div class="header-actions">
+          <a th:href="@{/admin/students}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Quay lại
+          </a>
+        </div>
+      </div>
+
+      <!-- Alert Messages -->
+      <div th:if="${success}" class="alert alert-success">
+        <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+      </div>
+      <div th:if="${error}" class="alert alert-error">
+        <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+      </div>
+      <div th:if="${warning}" class="alert alert-warning">
+        <i class="fas fa-exclamation-triangle"></i> <span th:text="${warning}"></span>
+      </div>
+
+      <!-- Import Result -->
+      <div th:if="${importResult}" class="dashboard-section">
+        <div class="section-header">
+          <h2><i class="fas fa-chart-bar"></i> Kết quả Import</h2>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon bg-blue">
+              <i class="fas fa-file-excel"></i>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value" th:text="${importResult.totalRows}">0</div>
+              <div class="stat-label">Tổng số dòng</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon bg-green">
+              <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value" th:text="${importResult.successCount}">0</div>
+              <div class="stat-label">Thành công</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon bg-red">
+              <i class="fas fa-times-circle"></i>
+            </div>
+            <div class="stat-content">
+              <div class="stat-value" th:text="${importResult.failureCount}">0</div>
+              <div class="stat-label">Thất bại</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Failed Students -->
+        <div th:if="${importResult.failureCount > 0}" class="mt-3">
+          <h3 class="text-danger"><i class="fas fa-exclamation-triangle"></i> Danh sách lỗi</h3>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Dòng</th>
+                  <th>Mã SV</th>
+                  <th>Họ tên</th>
+                  <th>Email</th>
+                  <th>Lỗi</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr th:each="student : ${importResult.failedStudents}">
+                  <td th:text="${student.rowNumber}"></td>
+                  <td th:text="${student.studentCode}"></td>
+                  <td th:text="${student.name}"></td>
+                  <td th:text="${student.email}"></td>
+                  <td class="text-danger" th:text="${student.errorMessage}"></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Import from Excel Section -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2><i class="fas fa-file-excel"></i> Import từ File Excel</h2>
+        </div>
+        <div class="section-content">
+          <div class="info-box mb-3">
+            <i class="fas fa-info-circle"></i>
+            <div>
+              <strong>Hướng dẫn:</strong>
+              <ol class="mt-2">
+                <li>Tải file Excel mẫu bằng nút bên dưới</li>
+                <li>Điền thông tin sinh viên vào file theo đúng định dạng</li>
+                <li>Chọn file và nhấn "Import" để tải lên</li>
+              </ol>
+              <p class="mt-2"><strong>Lưu ý:</strong> File phải có định dạng .xlsx và đúng cấu trúc cột</p>
+            </div>
+          </div>
+
+          <div class="action-buttons mb-3">
+            <a th:href="@{/admin/students/download-template}" 
+               class="btn btn-info" download>
+              <i class="fas fa-download"></i> Tải file Excel mẫu
+            </a>
+          </div>
+
+          <form th:action="@{/admin/students/import-excel}" 
+                method="post" 
+                enctype="multipart/form-data"
+                class="form-card">
+            <div class="form-group">
+              <label for="file">
+                <i class="fas fa-file-upload"></i> Chọn file Excel
+              </label>
+              <input type="file" 
+                     id="file" 
+                     name="file" 
+                     accept=".xlsx"
+                     required
+                     class="form-control">
+              <small class="form-text">Chỉ chấp nhận file .xlsx</small>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">
+                <i class="fas fa-upload"></i> Import từ Excel
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Manual Add Section -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2><i class="fas fa-keyboard"></i> Nhập thủ công</h2>
+        </div>
+        <div class="section-content">
+          <form th:action="@{/admin/students/add-manual}" 
+                method="post" 
+                th:object="${studentDTO}"
+                class="form-card">
+            
+            <div class="form-row">
+              <div class="form-group">
+                <label for="studentCode">
+                  <i class="fas fa-id-card"></i> Mã sinh viên <span class="required">*</span>
+                </label>
+                <input type="text" 
+                       id="studentCode" 
+                       th:field="*{studentCode}"
+                       placeholder="VD: 1150080097"
+                       required
+                       class="form-control">
+              </div>
+
+              <div class="form-group">
+                <label for="fullName">
+                  <i class="fas fa-user"></i> Họ và tên <span class="required">*</span>
+                </label>
+                <input type="text" 
+                       id="fullName" 
+                       th:field="*{fullName}"
+                       placeholder="VD: Nguyễn Văn A"
+                       required
+                       class="form-control">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="email">
+                  <i class="fas fa-envelope"></i> Email <span class="required">*</span>
+                </label>
+                <input type="email" 
+                       id="email" 
+                       th:field="*{email}"
+                       placeholder="VD: 1150080097@sv.hcmunre.edu.vn"
+                       required
+                       class="form-control">
+              </div>
+
+              <div class="form-group">
+                <label for="className">
+                  <i class="fas fa-school"></i> Lớp <span class="required">*</span>
+                </label>
+                <input type="text" 
+                       id="className" 
+                       th:field="*{className}"
+                       placeholder="VD: DHKTPM17A"
+                       required
+                       class="form-control">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="phone">
+                  <i class="fas fa-phone"></i> Số điện thoại
+                </label>
+                <input type="tel" 
+                       id="phone" 
+                       th:field="*{phone}"
+                       placeholder="VD: 0901234567"
+                       class="form-control">
+              </div>
+
+              <div class="form-group">
+                <label for="address">
+                  <i class="fas fa-map-marker-alt"></i> Địa chỉ
+                </label>
+                <input type="text" 
+                       id="address" 
+                       th:field="*{address}"
+                       placeholder="VD: TP. Hồ Chí Minh"
+                       class="form-control">
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-success">
+                <i class="fas fa-plus"></i> Thêm sinh viên
+              </button>
+              <button type="reset" class="btn btn-secondary">
+                <i class="fas fa-redo"></i> Làm mới
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Excel Format Guide -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2><i class="fas fa-book"></i> Hướng dẫn định dạng Excel</h2>
+        </div>
+        <div class="section-content">
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Cột</th>
+                  <th>Tên cột</th>
+                  <th>Bắt buộc</th>
+                  <th>Ví dụ</th>
+                  <th>Ghi chú</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>A (0)</td>
+                  <td>Mã sinh viên</td>
+                  <td><span class="badge badge-danger">Có</span></td>
+                  <td>1150080097</td>
+                  <td>Mã duy nhất của sinh viên</td>
+                </tr>
+                <tr>
+                  <td>B (1)</td>
+                  <td>Họ và tên</td>
+                  <td><span class="badge badge-danger">Có</span></td>
+                  <td>Nguyễn Văn A</td>
+                  <td>Họ tên đầy đủ</td>
+                </tr>
+                <tr>
+                  <td>C (2)</td>
+                  <td>Email</td>
+                  <td><span class="badge badge-danger">Có</span></td>
+                  <td>1150080097@sv.hcmunre.edu.vn</td>
+                  <td>Email hợp lệ</td>
+                </tr>
+                <tr>
+                  <td>D (3)</td>
+                  <td>Lớp</td>
+                  <td><span class="badge badge-danger">Có</span></td>
+                  <td>DHKTPM17A</td>
+                  <td>Mã lớp</td>
+                </tr>
+                <tr>
+                  <td>E (4)</td>
+                  <td>Số điện thoại</td>
+                  <td><span class="badge badge-secondary">Không</span></td>
+                  <td>0901234567</td>
+                  <td>Số điện thoại liên hệ</td>
+                </tr>
+                <tr>
+                  <td>F (5)</td>
+                  <td>Địa chỉ</td>
+                  <td><span class="badge badge-secondary">Không</span></td>
+                  <td>TP. Hồ Chí Minh</td>
+                  <td>Địa chỉ thường trú</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <style>
+    .info-box {
+      background: #e3f2fd;
+      border-left: 4px solid #2196f3;
+      padding: 1rem;
+      border-radius: 4px;
+    }
+
+    .info-box ol {
+      margin-left: 1.5rem;
+      margin-bottom: 0;
+    }
+
+    .info-box li {
+      margin: 0.5rem 0;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .required {
+      color: #dc3545;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat-card {
+      background: white;
+      border-radius: 8px;
+      padding: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .stat-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      color: white;
+    }
+
+    .stat-icon.bg-blue { background: #2196f3; }
+    .stat-icon.bg-green { background: #4caf50; }
+    .stat-icon.bg-red { background: #f44336; }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: bold;
+      color: #333;
+    }
+
+    .stat-label {
+      color: #666;
+      font-size: 0.9rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .badge-danger {
+      background: #f44336;
+      color: white;
+    }
+
+    .badge-secondary {
+      background: #9e9e9e;
+      color: white;
+    }
+
+    .text-danger {
+      color: #dc3545;
+    }
+
+    .mt-2 { margin-top: 0.5rem; }
+    .mt-3 { margin-top: 1rem; }
+    .mb-3 { margin-bottom: 1rem; }
+  </style>
+</body>
+</html>

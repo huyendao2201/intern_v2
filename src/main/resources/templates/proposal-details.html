@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Chi tiết đề xuất công ty')}"></head>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <div class="header-content">
+          <h1>Chi tiết đề xuất công ty</h1>
+        </div>
+      </div>
+
+      <div th:if="${error}" class="alert alert-error">
+        <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+      </div>
+
+      <div th:if="${proposal != null}" class="dashboard-section">
+        <div class="card">
+          <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <h2 th:text="${proposal.companyName}">Tên công ty</h2>
+            <span th:if="${proposal.status != null}" 
+                  class="badge"
+                  th:classappend="${proposal.status.name() == 'APPROVED' ? 'badge-success' : 
+                                   proposal.status.name() == 'REJECTED' ? 'badge-danger' : 
+                                   proposal.status.name() == 'UNDER_REVIEW' ? 'badge-info' : 'badge-warning'}">
+              <span th:if="${proposal.status.name() == 'APPROVED'}">✅ Đã duyệt</span>
+              <span th:if="${proposal.status.name() == 'REJECTED'}">❌ Từ chối</span>
+              <span th:if="${proposal.status.name() == 'UNDER_REVIEW'}">👁️ Đang xét</span>
+              <span th:if="${proposal.status.name() == 'PENDING'}">⏳ Chờ duyệt</span>
+            </span>
+          </div>
+
+          <div class="card-body">
+            <!-- Company Information -->
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; margin-bottom: 2rem;">
+              <div class="info-item">
+                <strong><i class="fas fa-building"></i> Tên công ty:</strong>
+                <p th:text="${proposal.companyName}">Công ty ABC</p>
+              </div>
+              
+              <div class="info-item">
+                <strong><i class="fas fa-envelope"></i> Email:</strong>
+                <p th:text="${proposal.companyEmail}">email@company.com</p>
+              </div>
+              
+              <div class="info-item">
+                <strong><i class="fas fa-phone"></i> Số điện thoại:</strong>
+                <p th:text="${proposal.companyPhone ?: 'N/A'}">0123456789</p>
+              </div>
+              
+              <div class="info-item">
+                <strong><i class="fas fa-globe"></i> Website:</strong>
+                <p>
+                  <a th:if="${proposal.companyWebsite != null}" 
+                     th:href="${proposal.companyWebsite}" 
+                     target="_blank"
+                     th:text="${proposal.companyWebsite}">website.com</a>
+                  <span th:if="${proposal.companyWebsite == null}">N/A</span>
+                </p>
+              </div>
+              
+              <div class="info-item" style="grid-column: span 2;">
+                <strong><i class="fas fa-map-marker-alt"></i> Địa chỉ:</strong>
+                <p th:text="${proposal.companyAddress ?: 'N/A'}">Địa chỉ công ty</p>
+              </div>
+              
+              <div class="info-item">
+                <strong><i class="fas fa-industry"></i> Ngành nghề:</strong>
+                <p th:text="${proposal.industry ?: 'N/A'}">Công nghệ thông tin</p>
+              </div>
+              
+              <div class="info-item">
+                <strong><i class="fas fa-briefcase"></i> Vị trí thực tập:</strong>
+                <p th:text="${proposal.internshipPosition ?: 'N/A'}">Lập trình viên</p>
+              </div>
+              
+              <div class="info-item" style="grid-column: span 2;">
+                <strong><i class="fas fa-info-circle"></i> Mô tả công ty:</strong>
+                <p th:text="${proposal.companyDescription ?: 'N/A'}">Mô tả</p>
+              </div>
+            </div>
+
+            <!-- Proposal Information -->
+            <hr style="margin: 2rem 0;">
+            
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem;">
+              <div class="info-item">
+                <strong><i class="fas fa-user-graduate"></i> Sinh viên đề xuất:</strong>
+                <p th:if="${proposal.student != null and proposal.student.user != null}" 
+                   th:text="${proposal.student.user.name}">Tên sinh viên</p>
+              </div>
+              
+              <div class="info-item">
+                <strong><i class="fas fa-calendar"></i> Kỳ thực tập:</strong>
+                <p th:if="${proposal.period != null}" th:text="${proposal.period.name}">Kỳ thực tập</p>
+              </div>
+              
+              <div class="info-item">
+                <strong><i class="fas fa-clock"></i> Ngày đề xuất:</strong>
+                <p th:if="${proposal.submittedAt != null}" 
+                   th:text="${#temporals.format(proposal.submittedAt, 'dd/MM/yyyy HH:mm')}">01/01/2024</p>
+              </div>
+              
+              <div class="info-item" th:if="${proposal.reviewedAt != null}">
+                <strong><i class="fas fa-check-circle"></i> Ngày xét duyệt:</strong>
+                <p th:text="${#temporals.format(proposal.reviewedAt, 'dd/MM/yyyy HH:mm')}">01/01/2024</p>
+              </div>
+              
+              <div class="info-item" th:if="${proposal.approvedBy != null}" style="grid-column: span 2;">
+                <strong><i class="fas fa-user-check"></i> Người duyệt:</strong>
+                <p th:text="${proposal.approvedBy.name}">Admin</p>
+              </div>
+              
+              <div class="info-item" th:if="${proposal.rejectionReason != null}" style="grid-column: span 2;">
+                <strong><i class="fas fa-exclamation-triangle"></i> Lý do từ chối:</strong>
+                <p class="text-danger" th:text="${proposal.rejectionReason}">Lý do</p>
+              </div>
+            </div>
+
+            <!-- Created Company Info -->
+            <div th:if="${proposal.createdCompany != null}" style="margin-top: 2rem;">
+              <hr style="margin: 2rem 0;">
+              <div class="alert alert-success">
+                <i class="fas fa-check-circle"></i>
+                <strong>Công ty đã được tạo trong hệ thống!</strong>
+                <p style="margin: 0.5rem 0 0 0;">
+                  Công ty <strong th:text="${proposal.createdCompany.name}">ABC</strong> 
+                  đã được thêm vào danh sách công ty và sẵn sàng nhận đăng ký thực tập.
+                </p>
+              </div>
+            </div>
+
+            <!-- Registration Info -->
+            <div th:if="${proposal.registration != null}" style="margin-top: 1rem;">
+              <div class="alert alert-info">
+                <i class="fas fa-clipboard-list"></i>
+                <strong>Đơn đăng ký thực tập đã được tạo!</strong>
+                <p style="margin: 0.5rem 0 0 0;">
+                  Trạng thái: 
+                  <span class="badge" 
+                        th:classappend="${proposal.registration.status != null and proposal.registration.status.name() == 'APPROVED' ? 'badge-success' : 'badge-warning'}">
+                    <span th:if="${proposal.registration.status != null}" th:text="${proposal.registration.status.name()}">PENDING</span>
+                  </span>
+                </p>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div style="margin-top: 2rem; display: flex; gap: 1rem; justify-content: flex-end;">
+              <a th:href="@{/student/my-proposals}" class="btn-secondary">
+                <i class="fas fa-arrow-left"></i> Quay lại
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

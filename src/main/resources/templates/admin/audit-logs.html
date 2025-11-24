@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Lịch sử hoạt động')}"></head>
+<style>
+     padding: 1.5rem;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      margin-bottom: 2rem;
+    }
+
+    .filter-card h3 {
+      margin: 0 0 1.5rem 0;
+      color: var(--text-dark);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .filter-group label {
+      font-weight: 600;
+      color: var(--text-dark);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+    }
+
+    .filter-group input,
+    .filter-group select {
+      padding: 0.75rem;
+      border: 2px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      transition: all 0.3s ease;
+    }
+
+    .filter-group input:focus,
+    .filter-group select:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 0 3px rgba(37, 117, 252, 0.1);
+    }
+
+    .filter-actions {
+      grid-column: span 3;
+      display: flex;
+      gap: 1rem;
+      justify-content: flex-end;
+    }
+
+    .audit-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-item {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .stat-item i {
+      font-size: 2rem;
+      color: var(--primary-color);
+    }
+
+    .stat-item h3 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-dark);
+      margin: 0;
+    }
+
+    .stat-item p {
+      color: var(--text-light);
+      margin: 0;
+      font-size: 0.9rem;
+    }
+
+    .audit-timeline {
+      position: relative;
+      padding-left: 2rem;
+    }
+
+    .audit-timeline::before {
+      content: '';
+      position: absolute;
+      left: 20px;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--border-color);
+    }
+
+    .timeline-item {
+      position: relative;
+      margin-bottom: 2rem;
+      padding-left: 3rem;
+    }
+
+    .timeline-marker {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 1.1rem;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+      z-index: 1;
+    }
+
+    .timeline-marker.success {
+      background: linear-gradient(135deg, #43e97b, #38f9d7);
+    }
+
+    .timeline-marker.danger {
+      background: linear-gradient(135deg, #f5576c, #f093fb);
+    }
+
+    .timeline-marker.warning {
+      background: linear-gradient(135deg, #fa709a, #fee140);
+    }
+
+    .timeline-marker.info {
+      background: linear-gradient(135deg, #4facfe, #00f2fe);
+    }
+
+    .timeline-marker.default {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+    }
+
+    .timeline-content {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      transition: all 0.3s ease;
+    }
+
+    .timeline-content:hover {
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+      transform: translateY(-2px);
+    }
+
+    .timeline-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 1rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .timeline-header h4 {
+      margin: 0 0 0.5rem 0;
+      color: var(--text-dark);
+      font-size: 1.1rem;
+    }
+
+    .timeline-meta {
+      display: flex;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+      color: var(--text-light);
+    }
+
+    .timeline-meta span {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .action-badge {
+      padding: 0.5rem 1rem;
+      background: var(--light-bg);
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--primary-color);
+      white-space: nowrap;
+    }
+
+    .timeline-details {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .detail-row {
+      display: flex;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+    }
+
+    .detail-row strong {
+      color: var(--text-dark);
+      min-width: 120px;
+    }
+
+    .value-change {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .old-value,
+    .new-value {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    .old-value code {
+      background: rgba(245, 87, 108, 0.1);
+      color: #e74c3c;
+      padding: 0.5rem;
+      border-radius: 4px;
+      display: block;
+      margin-top: 0.25rem;
+    }
+
+    .new-value code {
+      background: rgba(67, 233, 123, 0.1);
+      color: #2ecc71;
+      padding: 0.5rem;
+      border-radius: 4px;
+      display: block;
+      margin-top: 0.25rem;
+    }
+
+    .arrow {
+      color: var(--primary-color);
+      font-size: 1.2rem;
+    }
+
+    @media (max-width: 1024px) {
+      .filter-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .filter-actions {
+        grid-column: span 2;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .filter-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .filter-actions {
+        grid-column: span 1;
+      }
+
+      .timeline-header {
+        flex-direction: column;
+      }
+
+      .value-change {
+        flex-direction: column;
+      }
+
+      .arrow {
+        transform: rotate(90deg);
+      }
+    }
+</style>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <h1><i class="fas fa-history"></i> Lịch sử hoạt động (Audit Log)</h1>
+        <div class="header-actions">
+          <button class="btn-primary" onclick="exportAuditLogs()">
+            <i class="fas fa-download"></i> Xuất Excel
+          </button>
+        </div>
+      </div>
+
+      <!-- Under Construction Message -->
+      <div th:if="${message}" class="alert alert-info" style="margin: 2rem 0; padding: 2rem; text-align: center; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1);">
+        <i class="fas fa-tools fa-3x" style="margin-bottom: 1rem; opacity: 0.9;"></i>
+        <h2 style="margin: 1rem 0; font-size: 1.5rem;">Chức năng đang hoàn thiện</h2>
+        <p style="font-size: 1.1rem; opacity: 0.95;" th:text="${message}">Chức năng đang trong quá trình hoàn thiện</p>
+        <p style="margin-top: 1rem; opacity: 0.8;"><i class="fas fa-clock"></i> Vui lòng quay lại sau</p>
+      </div>
+
+      <!-- Filters -->
+      <div class="filter-card">
+        <h3><i class="fas fa-filter"></i> Bộ lọc</h3>
+        <form method="get" th:action="@{/admin/audit-logs}" class="filter-form">
+          <div class="filter-grid">
+            <div class="filter-group">
+              <label for="keyword">
+                <i class="fas fa-search"></i> Tìm kiếm
+              </label>
+              <input type="text" id="keyword" name="keyword" 
+                     th:value="${keyword}" 
+                     placeholder="Tìm theo mô tả, tên entity...">
+            </div>
+
+            <div class="filter-group">
+              <label for="action">
+                <i class="fas fa-bolt"></i> Hành động
+              </label>
+              <select id="action" name="action">
+                <option value="">Tất cả</option>
+                <option th:each="act : ${T(org.internshipmanagement.model.AuditLog.Action).values()}"
+                        th:value="${act}"
+                        th:text="${act.name()}"
+                        th:selected="${action != null && action.name() == act.name()}">
+                  Action
+                </option>
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <label for="entityType">
+                <i class="fas fa-cube"></i> Loại đối tượng
+              </label>
+              <select id="entityType" name="entityType">
+                <option value="">Tất cả</option>
+                <option value="Company" th:selected="${entityType == 'Company'}">Công ty</option>
+                <option value="Student" th:selected="${entityType == 'Student'}">Sinh viên</option>
+                <option value="InternshipRegistration" th:selected="${entityType == 'InternshipRegistration'}">Đăng ký</option>
+                <option value="Report" th:selected="${entityType == 'Report'}">Báo cáo</option>
+                <option value="Evaluation" th:selected="${entityType == 'Evaluation'}">Đánh giá</option>
+                <option value="InternshipPeriod" th:selected="${entityType == 'InternshipPeriod'}">Đợt thực tập</option>
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <label for="startDate">
+                <i class="fas fa-calendar"></i> Từ ngày
+              </label>
+              <input type="date" id="startDate" name="startDate" th:value="${startDate}">
+            </div>
+
+            <div class="filter-group">
+              <label for="endDate">
+                <i class="fas fa-calendar"></i> Đến ngày
+              </label>
+              <input type="date" id="endDate" name="endDate" th:value="${endDate}">
+            </div>
+
+            <div class="filter-actions">
+              <button type="submit" class="btn-primary">
+                <i class="fas fa-search"></i> Tìm kiếm
+              </button>
+              <a th:href="@{/admin/audit-logs}" class="btn-secondary">
+                <i class="fas fa-redo"></i> Làm mới
+              </a>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Stats -->
+      <div class="audit-stats">
+        <div class="stat-item">
+          <i class="fas fa-list"></i>
+          <div>
+            <h3 th:text="${logs.totalElements}">0</h3>
+            <p>Tổng số log</p>
+          </div>
+        </div>
+        <div class="stat-item">
+          <i class="fas fa-calendar-day"></i>
+          <div>
+            <h3 th:text="${#temporals.format(#temporals.createNow(), 'dd/MM/yyyy')}">Hôm nay</h3>
+            <p>Ngày hiện tại</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Audit Logs Timeline -->
+      <div class="audit-timeline">
+        <div th:if="${logs.isEmpty()}" class="empty-state">
+          <i class="fas fa-inbox"></i>
+          <h3>Chưa có lịch sử hoạt động</h3>
+          <p>Các hoạt động trong hệ thống sẽ được ghi lại tại đây</p>
+        </div>
+
+        <div th:each="log : ${logs}" class="timeline-item">
+          <div class="timeline-marker" th:classappend="${log.action.name().contains('APPROVED') ? 'success' : 
+                                                         log.action.name().contains('REJECTED') ? 'danger' : 
+                                                         log.action.name().contains('CREATED') ? 'info' : 
+                                                         log.action.name().contains('UPDATED') ? 'warning' : 'default'}">
+            <i th:class="${log.action.name().contains('REGISTRATION') ? 'fas fa-clipboard-list' :
+                          log.action.name().contains('REPORT') ? 'fas fa-file-alt' :
+                          log.action.name().contains('EVALUATION') ? 'fas fa-star' :
+                          log.action.name().contains('COMPANY') ? 'fas fa-building' :
+                          log.action.name().contains('STUDENT') ? 'fas fa-user-graduate' :
+                          log.action.name().contains('PERIOD') ? 'fas fa-calendar-alt' :
+                          'fas fa-history'}"></i>
+          </div>
+
+          <div class="timeline-content">
+            <div class="timeline-header">
+              <div>
+                <h4 th:text="${log.description}">Mô tả hành động</h4>
+                <div class="timeline-meta">
+                  <span class="timeline-user">
+                    <i class="fas fa-user"></i>
+                    <span th:text="${log.user.name}">User</span>
+                  </span>
+                  <span class="timeline-time">
+                    <i class="fas fa-clock"></i>
+                    <span th:text="${#temporals.format(log.timestamp, 'dd/MM/yyyy HH:mm:ss')}">01/01/2024 10:00:00</span>
+                  </span>
+                  <span class="timeline-ip" th:if="${log.ipAddress != null}">
+                    <i class="fas fa-network-wired"></i>
+                    <span th:text="${log.ipAddress}">IP</span>
+                  </span>
+                </div>
+              </div>
+              <span class="action-badge" th:text="${log.action.name()}">ACTION</span>
+            </div>
+
+            <div class="timeline-details">
+              <div class="detail-row">
+                <strong>Đối tượng:</strong>
+                <span th:text="${log.entityType + ' #' + log.entityId + ' (' + log.entityName + ')'}">Entity</span>
+              </div>
+
+              <div class="detail-row" th:if="${log.oldValue != null || log.newValue != null}">
+                <div class="value-change">
+                  <div th:if="${log.oldValue != null}" class="old-value">
+                    <strong>Giá trị cũ:</strong>
+                    <code th:text="${log.oldValue}">Old Value</code>
+                  </div>
+                  <div th:if="${log.oldValue != null && log.newValue != null}" class="arrow">
+                    <i class="fas fa-arrow-right"></i>
+                  </div>
+                  <div th:if="${log.newValue != null}" class="new-value">
+                    <strong>Giá trị mới:</strong>
+                    <code th:text="${log.newValue}">New Value</code>
+                  </div>
+                </div>
+              </div>
+
+              <div class="detail-row" th:if="${log.userAgent != null}">
+                <strong>Thiết bị:</strong>
+                <span th:text="${log.userAgent}">User Agent</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pagination -->
+      <div th:if="${logs.totalPages > 1}" class="pagination-wrapper">
+        <div class="pagination">
+          <a th:if="${logs.hasPrevious()}" 
+             th:href="@{/admin/audit-logs(page=${logs.number - 1}, size=${logs.size}, keyword=${keyword}, action=${action}, entityType=${entityType}, startDate=${startDate}, endDate=${endDate})}" 
+             class="page-link">
+            <i class="fas fa-chevron-left"></i> Trước
+          </a>
+          
+          <div class="page-info">
+            Trang <strong th:text="${logs.number + 1}">1</strong> / 
+            <strong th:text="${logs.totalPages}">1</strong>
+            <span class="page-total">(<span th:text="${logs.totalElements}">0</span> kết quả)</span>
+          </div>
+          
+          <a th:if="${logs.hasNext()}" 
+             th:href="@{/admin/audit-logs(page=${logs.number + 1}, size=${logs.size}, keyword=${keyword}, action=${action}, entityType=${entityType}, startDate=${startDate}, endDate=${endDate})}" 
+             class="page-link">
+            Sau <i class="fas fa-chevron-right"></i>
+          </a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script th:src="@{/js/app.js}"></script>
+  <script>
+    function exportAuditLogs() {
+      showToast('Tính năng xuất Excel đang được phát triển', 'info');
+    }
+  </script>
+</body>
+</html>
+   
+</body>
+</html>

@@ -9,7 +9,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.HandlerMapping;
 
@@ -18,14 +17,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 @RestController
-@RequestMapping("/files")
 @RequiredArgsConstructor
 @Slf4j
 public class FileController {
 
     private final FileStorageService fileStorageService;
 
-    @GetMapping("/**")
+    @GetMapping({"/files/**", "/uploads/**"})
     public ResponseEntity<Resource> downloadFile(HttpServletRequest request) {
         try {
             // Get the full path from the request

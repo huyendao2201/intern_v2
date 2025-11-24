@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!-- Dashboard Header with Notification Bell -->
+  <div th:fragment="dashboard-header(title, subtitle)" class="dashboard-header">
+    <div class="header-left">
+      <h1 th:text="${title}">Dashboard</h1>
+      <p th:if="${subtitle != null}" class="header-subtitle" th:text="${subtitle}"></p>
+    </div>
+    <div class="header-right">
+      <!-- Notification Bell -->
+      <div th:replace="~{fragments/notification-bell :: notification-bell}"></div>
+      
+      <!-- User Info -->
+      <div class="user-info">
+        <span th:text="${currentUser != null ? currentUser.name : 'User'}">User Name</span>
+        <a th:href="@{/logout}" class="btn-logout">
+          <i class="fas fa-right-from-bracket"></i> Đăng xuất
+        </a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -43,6 +43,10 @@ public interface InternshipPeriodRepository extends JpaRepository<InternshipPeri
            "WHERE r.company = :company " +
            "ORDER BY p.startDate DESC")
     List<InternshipPeriod> findByCompany(@Param("company") Company company);
+    
+    // Dashboard statistics
+    long countByActiveTrue();
+    
+    // Search by name
+    Page<InternshipPeriod> findByNameContainingIgnoreCase(String keyword, Pageable pageable);
 }
-
-

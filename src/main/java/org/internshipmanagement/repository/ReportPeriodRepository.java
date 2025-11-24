@@ -19,6 +19,7 @@ public interface ReportPeriodRepository extends JpaRepository<ReportPeriod, Long
     List<ReportPeriod> findByPeriodAndActive(InternshipPeriod period, Boolean active);
     List<ReportPeriod> findByLecturer(Lecturer lecturer);
     List<ReportPeriod> findByCompany(Company company);
+    List<ReportPeriod> findByCompanyAndActive(Company company, Boolean active);
     
     @Query("SELECT DISTINCT rp FROM ReportPeriod rp " +
            "LEFT JOIN FETCH rp.period p " +

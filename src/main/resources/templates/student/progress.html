@@ -103,15 +103,15 @@
                 </td>
                 <td>
                   <span class="badge badge-success" 
-                        th:if="${p.status == T(org.internshipmanagement.model.InternshipProgress.ProgressStatus).APPROVED}">
+                        th:if="${p.status != null and p.status.name() == 'APPROVED'}">
                     Đã duyệt
                   </span>
                   <span class="badge badge-warning" 
-                        th:if="${p.status == T(org.internshipmanagement.model.InternshipProgress.ProgressStatus).PENDING}">
+                        th:if="${p.status != null and p.status.name() == 'PENDING'}">
                     Chờ duyệt
                   </span>
                   <span class="badge badge-danger" 
-                        th:if="${p.status == T(org.internshipmanagement.model.InternshipProgress.ProgressStatus).REJECTED}">
+                        th:if="${p.status != null and p.status.name() == 'REJECTED'}">
                     Từ chối
                   </span>
                   <div th:if="${p.lecturerApproved != null || p.companyApproved != null}" 
@@ -169,15 +169,15 @@
             <strong>Trạng thái:</strong>
             <p>
               <span class="badge badge-success" 
-                    th:if="${p.status == T(org.internshipmanagement.model.InternshipProgress.ProgressStatus).APPROVED}">
+                    th:if="${p.status != null and p.status.name() == 'APPROVED'}">
                 Đã duyệt
               </span>
               <span class="badge badge-warning" 
-                    th:if="${p.status == T(org.internshipmanagement.model.InternshipProgress.ProgressStatus).PENDING}">
+                    th:if="${p.status != null and p.status.name() == 'PENDING'}">
                 Chờ duyệt
               </span>
               <span class="badge badge-danger" 
-                    th:if="${p.status == T(org.internshipmanagement.model.InternshipProgress.ProgressStatus).REJECTED}">
+                    th:if="${p.status != null and p.status.name() == 'REJECTED'}">
                 Từ chối
               </span>
             </p>

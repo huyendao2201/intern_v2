@@ -245,7 +245,7 @@
               </tr>
               <tr th:each="reg : ${registrations.content}">
                 <td th:text="${reg.student != null ? reg.student.studentCode : 'N/A'}">SV001</td>
-                <td th:text="${reg.student != null && reg.student.user != null ? reg.student.user.fullName : 'N/A'}">Nguyễn Văn A</td>
+                <td th:text="${reg.student != null && reg.student.user != null ? reg.student.user.name : 'N/A'}">Nguyễn Văn A</td>
                 <td th:text="${reg.student != null && reg.student.className != null ? reg.student.className : 'N/A'}">Lớp</td>
                 <td th:text="${reg.company != null ? reg.company.name : 'N/A'}">Công ty</td>
                 <td th:text="${reg.period != null ? reg.period.name : 'N/A'}">Đợt thực tập</td>
@@ -387,10 +387,10 @@
               </tr>
               <tr th:each="eval : ${evaluations.content}">
                 <td th:text="${eval.student != null ? eval.student.studentCode : 'N/A'}">SV001</td>
-                <td th:text="${eval.student != null && eval.student.user != null ? eval.student.user.fullName : 'N/A'}">Nguyễn Văn A</td>
+                <td th:text="${eval.student != null && eval.student.user != null ? eval.student.user.name : 'N/A'}">Nguyễn Văn A</td>
                 <td th:text="${eval.registration != null && eval.registration.company != null ? eval.registration.company.name : 'N/A'}">Công ty</td>
                 <td>
-                  <span th:if="${eval.lecturer != null && eval.lecturer.user != null}" th:text="${eval.lecturer.user.fullName}">Giảng viên</span>
+                  <span th:if="${eval.lecturer != null && eval.lecturer.user != null}" th:text="${eval.lecturer.user.name}">Giảng viên</span>
                   <span th:if="${eval.company != null && eval.evaluatorType != null && eval.evaluatorType.name() == 'COMPANY'}" 
                         th:text="${eval.company.name}">Công ty</span>
                   <span th:if="${(eval.lecturer == null || eval.lecturer.user == null) && (eval.company == null || eval.evaluatorType == null || (eval.evaluatorType != null && eval.evaluatorType.name() != 'COMPANY'))}">N/A</span>

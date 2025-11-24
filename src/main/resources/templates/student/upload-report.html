@@ -57,13 +57,30 @@
         </div>
         <div class="card">
           <form th:action="@{/student/upload-report}" method="post" enctype="multipart/form-data" class="form">
+            <div class="form-group" th:if="${!#lists.isEmpty(internshipPeriods)}">
+              <label for="internshipPeriodFilter">Lọc theo đợt thực tập</label>
+              <select id="internshipPeriodFilter" class="form-control" onchange="filterReportPeriods()">
+                <option value="">-- Tất cả đợt thực tập --</option>
+                <option th:each="ip : ${internshipPeriods}" 
+                        th:value="${ip.id}"
+                        th:text="${ip.name}">
+                  Đợt thực tập
+                </option>
+              </select>
+              <small class="form-text">
+                Lọc danh sách đợt báo cáo theo đợt thực tập của bạn 
+                (<span th:text="${#lists.size(internshipPeriods)}">0</span> đợt)
+              </small>
+            </div>
+
             <div class="form-group">
               <label for="reportPeriodId">Chọn đợt báo cáo <span class="required">*</span></label>
               <select id="reportPeriodId" name="reportPeriodId" class="form-control" required>
                 <option value="">-- Chọn đợt báo cáo --</option>
-                <option th:each="period : ${availablePeriods}" 
-                        th:value="${period.id}"
-                        th:text="${period.name + ' (Đợt ' + period.sequenceNumber + ' - ' + #temporals.format(period.submissionStart, 'dd/MM/yyyy') + ' đến ' + #temporals.format(period.submissionEnd, 'dd/MM/yyyy') + ')'}">
+                <option th:each="rp : ${availablePeriods}" 
+                        th:value="${rp.id}"
+                        th:data-internship-period="${rp.period != null ? rp.period.id : ''}"
+                        th:text="${rp.name + ' (Đợt ' + rp.sequenceNumber + ' - ' + #temporals.format(rp.submissionStart, 'dd/MM/yyyy') + ' đến ' + #temporals.format(rp.submissionEnd, 'dd/MM/yyyy') + ')'}">
                   Đợt báo cáo
                 </option>
               </select>
@@ -117,9 +134,11 @@
               <tr>
                 <th>Đợt</th>
                 <th>Tên đợt</th>
+                <th>Đợt thực tập</th>
                 <th>Loại báo cáo</th>
                 <th>Thời gian nộp</th>
-                <th>Trạng thái</th>
+                <!--                <th>Trạng thái</th>
+-->
                 <th>Đã nộp</th>
               </tr>
             </thead>
@@ -127,6 +146,12 @@
               <tr th:each="period : ${allPeriods}">
                 <td th:text="${'Đợt ' + period.sequenceNumber}" style="font-weight: bold;">Đợt 1</td>
                 <td th:text="${period.name}">Tên đợt</td>
+                <td>
+                  <span th:if="${period.period != null}" 
+                        class="badge badge-primary" 
+                        th:text="${period.period.name}">Đợt thực tập</span>
+                  <span th:if="${period.period == null}" class="text-muted">N/A</span>
+                </td>
                 <td>
                   <span class="badge badge-info" th:text="${period.reportType != null ? period.reportType : 'N/A'}">
                     Loại báo cáo
@@ -164,19 +189,21 @@
             <thead>
               <tr>
                 <th>Đợt báo cáo</th>
+                <th>Đợt thực tập</th>
                 <th>Loại báo cáo</th>
                 <th>Tiêu đề</th>
                 <th>Mô tả</th>
                 <th>File</th>
                 <th>Ngày nộp</th>
-                <th>Trạng thái</th>
+                <!--                <th>Trạng thái</th>
+-->
                 <th>Điểm</th>
                 <th>Thao tác</th>
               </tr>
             </thead>
             <tbody>
               <tr th:if="${#lists.isEmpty(reports)}">
-                <td colspan="9" style="text-align: center; padding: 2rem; color: var(--text-light);">
+                <td colspan="10" style="text-align: center; padding: 2rem; color: var(--text-light);">
                   <i class="fas fa-inbox" style="font-size: 2rem; margin-bottom: 1rem; display: block; opacity: 0.5;"></i>
                   Chưa có báo cáo nào. Hãy nộp báo cáo đầu tiên!
                 </td>
@@ -184,20 +211,25 @@
               <tr th:each="report : ${reports}">
                 <td>
                   <span th:if="${report.reportPeriod != null}" 
-                        th:text="${report.reportPeriod.name + ' (Đợt ' + report.reportPeriod.sequenceNumber + ')'}"
-                        style="font-weight: 500;">
+                        th:text="${report.reportPeriod.name + ' (Đợt ' + report.reportPeriod.sequenceNumber + ')'}">
                     Đợt báo cáo
                   </span>
-                  <span th:if="${report.reportPeriod == null}" style="color: var(--text-light);">-</span>
+                  <span th:if="${report.reportPeriod == null}" class="text-muted">N/A</span>
                 </td>
                 <td>
-                  <span class="badge badge-info" th:if="${report.reportType == T(org.internshipmanagement.model.Report.ReportType).WEEKLY}">
+                  <span th:if="${report.reportPeriod != null and report.reportPeriod.period != null}" 
+                        class="badge badge-primary"
+                        th:text="${report.reportPeriod.period.name}">Đợt thực tập</span>
+                  <span th:if="${report.reportPeriod == null or report.reportPeriod.period == null}" class="text-muted">N/A</span>
+                </td>
+                <td>
+                  <span class="badge badge-info" th:if="${report.reportType != null and report.reportType.name() == 'WEEKLY'}">
                     Báo cáo tuần
                   </span>
-                  <span class="badge badge-primary" th:if="${report.reportType == T(org.internshipmanagement.model.Report.ReportType).FINAL}">
+                  <span class="badge badge-primary" th:if="${report.reportType != null and report.reportType.name() == 'FINAL'}">
                     Báo cáo cuối kỳ
                   </span>
-                  <span class="badge badge-secondary" th:if="${report.reportType == T(org.internshipmanagement.model.Report.ReportType).CONFIRMATION_LETTER}">
+                  <span class="badge badge-secondary" th:if="${report.reportType != null and report.reportType.name() == 'CONFIRMATION_LETTER'}">
                     Giấy xác nhận
                   </span>
                 </td>
@@ -217,24 +249,25 @@
                   </a>
                 </td>
                 <td th:text="${#temporals.format(report.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2024</td>
-                <td>
+                <!--<td>
                   <span class="badge badge-success" 
-                        th:if="${report.status == T(org.internshipmanagement.model.Report.ReportStatus).APPROVED}">
+                        th:if="${report.status != null and report.status.name() == 'APPROVED'}">
                     Đã duyệt
                   </span>
                   <span class="badge badge-warning" 
-                        th:if="${report.status == T(org.internshipmanagement.model.Report.ReportStatus).SUBMITTED}">
+                        th:if="${report.status != null and report.status.name() == 'SUBMITTED'}">
                     Đã nộp
                   </span>
                   <span class="badge badge-info" 
-                        th:if="${report.status == T(org.internshipmanagement.model.Report.ReportStatus).REVIEWED}">
+                        th:if="${report.status != null and report.status.name() == 'REVIEWED'}">
                     Đang xem xét
                   </span>
                   <span class="badge badge-danger" 
-                        th:if="${report.status == T(org.internshipmanagement.model.Report.ReportStatus).REJECTED}">
+                        th:if="${report.status != null and report.status.name() == 'REJECTED'}">
                     Từ chối
                   </span>
-                </td>
+                  <span class="badge badge-secondary" th:if="${report.status == null}">N/A</span>
+                </td>-->
                 <td>
                   <span th:if="${report.score != null}" 
                         th:text="${report.score}" 
@@ -267,13 +300,13 @@
           <div class="info-item">
             <strong>Loại báo cáo:</strong>
             <p>
-              <span class="badge badge-info" th:if="${report.reportType == T(org.internshipmanagement.model.Report.ReportType).WEEKLY}">
+              <span class="badge badge-info" th:if="${report.reportType != null and report.reportType.name() == 'WEEKLY'}">
                 Báo cáo tuần
               </span>
-              <span class="badge badge-primary" th:if="${report.reportType == T(org.internshipmanagement.model.Report.ReportType).FINAL}">
+              <span class="badge badge-primary" th:if="${report.reportType != null and report.reportType.name() == 'FINAL'}">
                 Báo cáo cuối kỳ
               </span>
-              <span class="badge badge-secondary" th:if="${report.reportType == T(org.internshipmanagement.model.Report.ReportType).CONFIRMATION_LETTER}">
+              <span class="badge badge-secondary" th:if="${report.reportType != null and report.reportType.name() == 'CONFIRMATION_LETTER'}">
                 Giấy xác nhận
               </span>
             </p>
@@ -298,27 +331,28 @@
             <strong>Ngày nộp:</strong>
             <p th:text="${#temporals.format(report.createdAt, 'dd/MM/yyyy HH:mm')}"></p>
           </div>
-          <div class="info-item">
+          <!--<div class="info-item">
             <strong>Trạng thái:</strong>
             <p>
               <span class="badge badge-success" 
-                    th:if="${report.status == T(org.internshipmanagement.model.Report.ReportStatus).APPROVED}">
+                    th:if="${report.status != null and report.status.name() == 'APPROVED'}">
                 Đã duyệt
               </span>
               <span class="badge badge-warning" 
-                    th:if="${report.status == T(org.internshipmanagement.model.Report.ReportStatus).SUBMITTED}">
+                    th:if="${report.status != null and report.status.name() == 'SUBMITTED'}">
                 Đã nộp
               </span>
               <span class="badge badge-info" 
-                    th:if="${report.status == T(org.internshipmanagement.model.Report.ReportStatus).REVIEWED}">
+                    th:if="${report.status != null and report.status.name() == 'REVIEWED'}">
                 Đang xem xét
               </span>
               <span class="badge badge-danger" 
-                    th:if="${report.status == T(org.internshipmanagement.model.Report.ReportStatus).REJECTED}">
+                    th:if="${report.status != null and report.status.name() == 'REJECTED'}">
                 Từ chối
               </span>
+              <span class="badge badge-secondary" th:if="${report.status == null}">N/A</span>
             </p>
-          </div>
+          </div>-->
           <div class="info-item" th:if="${report.score != null}">
             <strong>Điểm:</strong>
             <p th:text="${report.score}" style="font-weight: bold; color: var(--primary-color); font-size: 1.2rem;"></p>
@@ -343,6 +377,35 @@
 
     function closeReportModal() {
       document.getElementById('reportModal').style.display = 'none';
+    }
+
+    // Filter report periods by internship period
+    function filterReportPeriods() {
+      const filterValue = document.getElementById('internshipPeriodFilter').value;
+      const reportPeriodSelect = document.getElementById('reportPeriodId');
+      const options = reportPeriodSelect.querySelectorAll('option');
+      
+      options.forEach(option => {
+        if (option.value === '') {
+          // Keep the placeholder option
+          option.style.display = 'block';
+          return;
+        }
+        
+        const internshipPeriodId = option.getAttribute('data-internship-period');
+        
+        if (filterValue === '' || internshipPeriodId === filterValue) {
+          option.style.display = 'block';
+        } else {
+          option.style.display = 'none';
+        }
+      });
+      
+      // Reset selection if current selection is now hidden
+      const currentOption = reportPeriodSelect.options[reportPeriodSelect.selectedIndex];
+      if (currentOption && currentOption.style.display === 'none') {
+        reportPeriodSelect.value = '';
+      }
     }
 
     // Close modal when clicking outside

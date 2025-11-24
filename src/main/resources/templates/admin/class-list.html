@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Quản lý lớp học')}"></head>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <div class="header-content">
+          <h1><i class="fas fa-school"></i> Quản lý lớp học</h1>
+          <p class="header-subtitle">Quản lý danh sách lớp và sinh viên theo lớp</p>
+        </div>
+        <div class="header-actions">
+          <a th:href="@{/admin/classes/create}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Tạo lớp mới
+          </a>
+        </div>
+      </div>
+
+      <div th:if="${success}" class="alert alert-success">
+        <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+      </div>
+      <div th:if="${error}" class="alert alert-error">
+        <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+      </div>
+
+      <!-- Filter Section -->
+      <div class="dashboard-section filter-card">
+        <form method="get" th:action="@{/admin/classes}" class="modern-filter-form">
+          <div class="filter-header">
+            <h3><i class="fas fa-filter"></i> Tìm kiếm & Lọc</h3>
+          </div>
+          
+          <div class="filter-grid">
+            <div class="filter-item">
+              <label for="keyword">
+                <i class="fas fa-search"></i> Tìm kiếm
+              </label>
+              <input type="text" 
+                     id="keyword" 
+                     name="keyword" 
+                     th:value="${keyword}" 
+                     placeholder="Mã lớp, tên lớp, ngành..."
+                     class="form-input">
+            </div>
+            
+            <div class="filter-item">
+              <label for="isActive">
+                <i class="fas fa-toggle-on"></i> Trạng thái
+              </label>
+              <select id="isActive" name="isActive" class="form-select">
+                <option value="">Tất cả</option>
+                <option value="true" th:selected="${isActive == true}">Đang hoạt động</option>
+                <option value="false" th:selected="${isActive == false}">Không hoạt động</option>
+              </select>
+            </div>
+            
+            <div class="filter-item">
+              <label for="size">
+                <i class="fas fa-list-ol"></i> Số lượng/trang
+              </label>
+              <select id="size" name="size" class="form-select">
+                <option value="10" th:selected="${classes.size == 10}">10</option>
+                <option value="20" th:selected="${classes.size == 20}">20</option>
+                <option value="50" th:selected="${classes.size == 50}">50</option>
+              </select>
+            </div>
+            
+            <div class="filter-item filter-buttons">
+              <label>&nbsp;</label>
+              <div class="button-group">
+                <button type="submit" class="btn btn-primary">
+                  <i class="fas fa-search"></i> Tìm kiếm
+                </button>
+                <a th:href="@{/admin/classes}" class="btn btn-secondary">
+                  <i class="fas fa-redo"></i> Đặt lại
+                </a>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+      
+      <style>
+        .modern-filter-form {
+          background: #fff;
+          padding: 0;
+        }
+        
+        .filter-header {
+          padding: 1rem 1.5rem;
+          border-bottom: 2px solid #e9ecef;
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          border-radius: 8px 8px 0 0;
+        }
+        
+        .filter-header h3 {
+          margin: 0;
+          color: white;
+          font-size: 1.1rem;
+          font-weight: 600;
+        }
+        
+        .filter-header i {
+          margin-right: 0.5rem;
+        }
+        
+        .filter-grid {
+          display: grid;
+          grid-template-columns: 2fr 1fr 1fr 1.5fr;
+          gap: 1.5rem;
+          padding: 1.5rem;
+          align-items: end;
+        }
+        
+        .filter-item {
+          display: flex;
+          flex-direction: column;
+          gap: 0.5rem;
+        }
+        
+        .filter-item label {
+          font-weight: 600;
+          color: #495057;
+          font-size: 0.9rem;
+          display: flex;
+          align-items: center;
+          gap: 0.5rem;
+        }
+        
+        .filter-item label i {
+          color: #667eea;
+        }
+        
+        .form-input,
+        .form-select {
+          padding: 0.65rem 1rem;
+          border: 2px solid #e9ecef;
+          border-radius: 6px;
+          font-size: 0.95rem;
+          transition: all 0.3s ease;
+          background: white;
+        }
+        
+        .form-input:focus,
+        .form-select:focus {
+          outline: none;
+          border-color: #667eea;
+          box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .form-input::placeholder {
+          color: #adb5bd;
+        }
+        
+        .button-group {
+          display: flex;
+          gap: 0.75rem;
+        }
+        
+        .filter-buttons .btn {
+          padding: 0.65rem 1.5rem;
+          border-radius: 6px;
+          font-weight: 600;
+          font-size: 0.9rem;
+          transition: all 0.3s ease;
+          border: none;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 0.5rem;
+        }
+        
+        .filter-buttons .btn-primary {
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          color: white;
+        }
+        
+        .filter-buttons .btn-primary:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        .filter-buttons .btn-secondary {
+          background: #6c757d;
+          color: white;
+          text-decoration: none;
+        }
+        
+        .filter-buttons .btn-secondary:hover {
+          background: #5a6268;
+          transform: translateY(-2px);
+          box-shadow: 0 4px 12px rgba(108, 117, 125, 0.3);
+        }
+        
+        @media (max-width: 1200px) {
+          .filter-grid {
+            grid-template-columns: 1fr 1fr;
+          }
+          
+          .filter-item:first-child {
+            grid-column: 1 / -1;
+          }
+        }
+        
+        @media (max-width: 768px) {
+          .filter-grid {
+            grid-template-columns: 1fr;
+          }
+          
+          .filter-item:first-child {
+            grid-column: 1;
+          }
+          
+          .button-group {
+            flex-direction: column;
+          }
+          
+          .filter-buttons .btn {
+            width: 100%;
+            justify-content: center;
+          }
+        }
+      </style>
+
+      <!-- Classes Table -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2><i class="fas fa-list"></i> Danh sách lớp học</h2>
+          <span class="badge badge-info" th:text="${classes.totalElements} + ' lớp'"></span>
+        </div>
+        
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Mã lớp</th>
+                <th>Tên lớp</th>
+                <th>Ngành</th>
+                <th>Năm học</th>
+                <th>Sĩ số</th>
+                <th>GVCN</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:if="${classes.empty}">
+                <td colspan="8" class="text-center">Không có lớp nào</td>
+              </tr>
+              <tr th:each="class : ${classes.content}">
+                <td><strong th:text="${class.classCode}"></strong></td>
+                <td th:text="${class.className}"></td>
+                <td th:text="${class.major}"></td>
+                <td th:text="${class.academicYear}"></td>
+                <td>
+                  <span class="badge badge-primary" th:text="${class.totalStudents}"></span>
+                </td>
+                <td th:text="${class.classAdvisor != null ? class.classAdvisor.user.name : 'Chưa có'}"></td>
+                <td>
+                  <span th:if="${class.isActive}" class="badge badge-success">
+                    <i class="fas fa-check"></i> Hoạt động
+                  </span>
+                  <span th:unless="${class.isActive}" class="badge badge-secondary">
+                    <i class="fas fa-times"></i> Không hoạt động
+                  </span>
+                </td>
+                <td class="action-buttons">
+                  <a th:href="@{/admin/classes/{id}(id=${class.id})}" 
+                     class="btn btn-sm btn-info" title="Xem chi tiết">
+                    <i class="fas fa-eye"></i>
+                  </a>
+                  <a th:href="@{/admin/classes/{id}/import-students(id=${class.id})}" 
+                     class="btn btn-sm btn-success" title="Import sinh viên">
+                    <i class="fas fa-user-plus"></i>
+                  </a>
+                  <a th:href="@{/admin/classes/{id}/edit(id=${class.id})}" 
+                     class="btn btn-sm btn-warning" title="Chỉnh sửa">
+                    <i class="fas fa-edit"></i>
+                  </a>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div th:if="${classes.totalPages > 1}" class="pagination">
+          <a th:if="${classes.hasPrevious()}" 
+             th:href="@{/admin/classes(page=${classes.number - 1}, size=${classes.size}, keyword=${keyword}, isActive=${isActive})}"
+             class="btn btn-secondary">
+            <i class="fas fa-chevron-left"></i> Trước
+          </a>
+          
+          <span class="pagination-info">
+            Trang <strong th:text="${classes.number + 1}"></strong> / 
+            <strong th:text="${classes.totalPages}"></strong>
+          </span>
+          
+          <a th:if="${classes.hasNext()}" 
+             th:href="@{/admin/classes(page=${classes.number + 1}, size=${classes.size}, keyword=${keyword}, isActive=${isActive})}"
+             class="btn btn-secondary">
+            Sau <i class="fas fa-chevron-right"></i>
+          </a>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

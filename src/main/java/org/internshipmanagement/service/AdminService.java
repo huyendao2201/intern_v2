@@ -25,13 +25,14 @@ public class AdminService {
     private final LecturerRepository lecturerRepository;
     private final ReportRepository reportRepository;
     private final UserService userService;
+    private final AdminRepository adminRepository;
+    private final NotificationService notificationService;
+    private final AuditLogService auditLogService;
 
     public Optional<Admin> getCurrentAdmin() {
         return userService.getCurrentUser()
             .flatMap(user -> adminRepository.findByUser(user));
     }
-
-    private final AdminRepository adminRepository;
 
     public Page<Company> getPendingCompanies(Pageable pageable) {
         return companyRepository.findByApprovalStatus(
@@ -43,11 +44,44 @@ public class AdminService {
         Company company = companyRepository.findById(companyId)
             .orElseThrow(() -> new RuntimeException("Company not found"));
         
+        String oldStatus = company.getApprovalStatus().name();
         company.setApprovalStatus(approve 
             ? Company.ApprovalStatus.APPROVED 
             : Company.ApprovalStatus.REJECTED);
         
-        return companyRepository.save(company);
+        Company saved = companyRepository.save(company);
+        
+        // Audit log
+        auditLogService.logActionWithValues(
+            approve ? AuditLog.Action.COMPANY_APPROVED : AuditLog.Action.COMPANY_REJECTED,
+            "Company",
+            company.getId(),
+            company.getName(),
+            (approve ? "Admin phê duyệt" : "Admin từ chối") + " công ty",
+            oldStatus,
+            company.getApprovalStatus().name()
+        );
+        
+        // Notification to company
+        if (company.getUser() != null) {
+            String notifTitle = approve ? "✅ Công ty được phê duyệt" : "❌ Công ty bị từ chối";
+            String notifMessage = approve 
+                ? "Công ty " + company.getName() + " đã được phê duyệt. Bạn có thể bắt đầu nhận đơn đăng ký thực tập."
+                : "Công ty " + company.getName() + " đã bị từ chối. Vui lòng liên hệ admin để biết thêm chi tiết.";
+            
+            notificationService.createNotification(
+                company.getUser(),
+                approve ? Notification.NotificationType.COMPANY_APPROVED : Notification.NotificationType.COMPANY_REJECTED,
+                notifTitle,
+                notifMessage,
+                "/company/dashboard",
+                "Company",
+                company.getId(),
+                approve ? Notification.Priority.HIGH : Notification.Priority.NORMAL
+            );
+        }
+        
+        return saved;
     }
 
     public List<InternshipPeriod> getAllPeriods() {
@@ -294,6 +328,7 @@ public class AdminService {
         InternshipRegistration registration = registrationRepository.findById(registrationId)
             .orElseThrow(() -> new RuntimeException("Registration not found"));
         
+        String oldStatus = registration.getStatus().name();
         registration.setAdminApproved(approve);
         if (approve) {
             registration.setStatus(InternshipRegistration.RegistrationStatus.APPROVED);
@@ -301,7 +336,54 @@ public class AdminService {
             registration.setStatus(InternshipRegistration.RegistrationStatus.REJECTED);
         }
         
-        return registrationRepository.save(registration);
+        InternshipRegistration saved = registrationRepository.save(registration);
+        
+        // Audit log
+        auditLogService.logActionWithValues(
+            approve ? AuditLog.Action.REGISTRATION_APPROVED : AuditLog.Action.REGISTRATION_REJECTED,
+            "InternshipRegistration",
+            registration.getId(),
+            registration.getStudent().getUser().getName(),
+            (approve ? "Admin phê duyệt" : "Admin từ chối") + " đơn đăng ký thực tập",
+            oldStatus,
+            registration.getStatus().name()
+        );
+        
+        // Notification to student
+        String notifTitle = approve ? "✅ Đơn đăng ký được phê duyệt" : "❌ Đơn đăng ký bị từ chối";
+        String notifMessage = approve 
+            ? "Đơn đăng ký thực tập của bạn tại " + registration.getCompany().getName() + 
+              " trong đợt " + registration.getPeriod().getName() + " đã được admin phê duyệt cuối cùng. Chúc mừng!"
+            : "Đơn đăng ký thực tập của bạn tại " + registration.getCompany().getName() + 
+              " đã bị admin từ chối.";
+        
+        notificationService.createNotification(
+            registration.getStudent().getUser(),
+            approve ? Notification.NotificationType.REGISTRATION_APPROVED : Notification.NotificationType.REGISTRATION_REJECTED,
+            notifTitle,
+            notifMessage,
+            "/student/dashboard",
+            "InternshipRegistration",
+            registration.getId(),
+            approve ? Notification.Priority.HIGH : Notification.Priority.NORMAL
+        );
+        
+        // Notification to company
+        if (registration.getCompany().getUser() != null) {
+            notificationService.createNotification(
+                registration.getCompany().getUser(),
+                Notification.NotificationType.REGISTRATION_APPROVED,
+                approve ? "✅ Đơn đăng ký được phê duyệt" : "❌ Đơn đăng ký bị từ chối",
+                "Đơn đăng ký của sinh viên " + registration.getStudent().getUser().getName() + 
+                    " đã được admin " + (approve ? "phê duyệt" : "từ chối") + ".",
+                "/company/student-requests",
+                "InternshipRegistration",
+                registration.getId(),
+                Notification.Priority.NORMAL
+            );
+        }
+        
+        return saved;
     }
 
     public List<Lecturer> getAllLecturers() {
@@ -325,8 +407,14 @@ public class AdminService {
         existing.setClassName(student.getClassName());
         existing.setPhone(student.getPhone());
         existing.setAddress(student.getAddress());
-        if (student.getLecturer() != null) {
-            existing.setLecturer(student.getLecturer());
+        
+        // Handle lecturer assignment
+        if (student.getLecturer() != null && student.getLecturer().getId() != null) {
+            Lecturer lecturer = lecturerRepository.findById(student.getLecturer().getId())
+                .orElse(null);
+            existing.setLecturer(lecturer);
+        } else {
+            existing.setLecturer(null);
         }
         
         if (existing.getUser() != null) {
@@ -416,8 +504,15 @@ public class AdminService {
         existing.setWebsite(company.getWebsite());
         existing.setContactPerson(company.getContactPerson());
         existing.setDescription(company.getDescription());
-        if (company.getLecturer() != null) {
-            existing.setLecturer(company.getLecturer());
+        existing.setApprovalStatus(company.getApprovalStatus());
+        
+        // Handle lecturer assignment
+        if (company.getLecturer() != null && company.getLecturer().getId() != null) {
+            Lecturer lecturer = lecturerRepository.findById(company.getLecturer().getId())
+                .orElse(null);
+            existing.setLecturer(lecturer);
+        } else {
+            existing.setLecturer(null);
         }
         
         return companyRepository.save(existing);

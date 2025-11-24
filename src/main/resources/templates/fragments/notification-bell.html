@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+</head>
+<body>
+<!-- Notification Bell Fragment -->
+<div th:fragment="notification-bell" class="notification-bell-container">
+    <div class="notification-bell" id="notificationBell">
+        <i class="fas fa-bell"></i>
+        <span class="notification-badge" id="notificationCount" th:if="${unreadCount > 0}" th:text="${unreadCount}">0</span>
+    </div>
+    
+    <div class="notification-dropdown" id="notificationDropdown">
+        <div class="notification-header">
+            <h3>
+                <i class="fas fa-bell"></i> Thông báo
+                <span class="unread-count" th:if="${unreadCount > 0}">(<span th:text="${unreadCount}">0</span> chưa đọc)</span>
+            </h3>
+            <button class="mark-all-read-btn" id="markAllReadBtn" th:if="${unreadCount > 0}">
+                <i class="fas fa-check-double"></i> Đánh dấu tất cả đã đọc
+            </button>
+        </div>
+        
+        <div class="notification-list" id="notificationList">
+            <!-- Empty state -->
+            <div th:if="${#lists.isEmpty(notifications)}" class="notification-empty">
+                <i class="fas fa-inbox"></i>
+                <p>Chưa có thông báo nào</p>
+            </div>
+            
+            <!-- Notification items -->
+            <div th:each="notification : ${notifications}" 
+                 class="notification-item" 
+                 th:classappend="${!notification.isRead ? 'unread' : ''}"
+                 th:data-id="${notification.id}"
+                 th:data-url="${notification.linkUrl}">
+                
+                <div class="notification-icon" th:classappend="${notification.type.badgeColor}">
+                    <i th:class="${notification.type == T(org.internshipmanagement.model.Notification.NotificationType).REGISTRATION_APPROVED || 
+                                   notification.type == T(org.internshipmanagement.model.Notification.NotificationType).REGISTRATION_PENDING ? 'fas fa-clipboard-list' :
+                                   notification.type == T(org.internshipmanagement.model.Notification.NotificationType).REPORT_DEADLINE_SOON || 
+                                   notification.type == T(org.internshipmanagement.model.Notification.NotificationType).REPORT_SUBMITTED ? 'fas fa-file-alt' :
+                                   notification.type == T(org.internshipmanagement.model.Notification.NotificationType).EVALUATION_RECEIVED ? 'fas fa-star' :
+                                   notification.type == T(org.internshipmanagement.model.Notification.NotificationType).COMPANY_APPROVED ||
+                                   notification.type == T(org.internshipmanagement.model.Notification.NotificationType).COMPANY_PENDING ? 'fas fa-building' :
+                                   'fas fa-bell'}"></i>
+                </div>
+                
+                <div class="notification-content">
+                    <div class="notification-title" th:text="${notification.title}">Tiêu đề</div>
+                    <div class="notification-message" th:text="${notification.message}">Nội dung thông báo</div>
+                    <div class="notification-time">
+                        <i class="fas fa-clock"></i>
+                        <span th:text="${#temporals.format(notification.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2024 10:00</span>
+                    </div>
+                </div>
+                
+                <div class="notification-actions">
+                    <button class="notification-delete-btn" th:data-id="${notification.id}" title="Xóa">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="notification-footer">
+            <a th:href="@{/notifications}" class="view-all-btn">
+                <i class="fas fa-list"></i> Xem tất cả thông báo
+            </a>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Notification Bell Container */
+.notification-bell-container {
+    position: relative;
+    display: inline-block;
+}
+
+.notification-bell {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--white);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.notification-bell:hover {
+    background: var(--primary-color);
+    color: white;
+    transform: scale(1.1);
+}
+
+.notification-bell i {
+    font-size: 1.2rem;
+}
+
+.notification-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    background: linear-gradient(135deg, #f5576c, #f093fb);
+    color: white;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 10px;
+    min-width: 18px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(245, 87, 108, 0.4);
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+}
+
+/* Notification Dropdown */
+.notification-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: 400px;
+    max-height: 600px;
+    background: var(--white);
+    border-radius: 16px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+    display: none;
+    flex-direction: column;
+    z-index: 1000;
+    animation: slideDown 0.3s ease;
+}
+
+.notification-dropdown.show {
+    display: flex;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.notification-header {
+    padding: 1.25rem;
+    border-bottom: 2px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.notification-header h3 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text-dark);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.unread-count {
+    font-size: 0.85rem;
+    color: var(--text-light);
+    font-weight: 400;
+}
+
+.mark-all-read-btn {
+    background: none;
+    border: none;
+    color: var(--primary-color);
+    font-size: 0.85rem;
+    cursor: pointer;
+    padding: 0.5rem;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.mark-all-read-btn:hover {
+    background: rgba(37, 117, 252, 0.1);
+}
+
+/* Notification List */
+.notification-list {
+    flex: 1;
+    overflow-y: auto;
+    max-height: 450px;
+}
+
+.notification-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+.notification-list::-webkit-scrollbar-track {
+    background: var(--bg-light);
+}
+
+.notification-list::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 3px;
+}
+
+.notification-list::-webkit-scrollbar-thumb:hover {
+    background: var(--text-light);
+}
+
+.notification-empty {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--text-light);
+}
+
+.notification-empty i {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+
+.notification-empty p {
+    margin: 0;
+}
+
+/* Notification Item */
+.notification-item {
+    padding: 1rem;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    gap: 1rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.notification-item:hover {
+    background: var(--bg-light);
+}
+
+.notification-item.unread {
+    background: rgba(37, 117, 252, 0.05);
+    border-left: 3px solid var(--primary-color);
+}
+
+.notification-item.unread::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 8px;
+    height: 8px;
+    background: var(--primary-color);
+    border-radius: 50%;
+    margin-left: -4px;
+}
+
+.notification-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 1.1rem;
+    color: white;
+}
+
+.notification-icon.success {
+    background: linear-gradient(135deg, #43e97b, #38f9d7);
+}
+
+.notification-icon.error {
+    background: linear-gradient(135deg, #f5576c, #f093fb);
+}
+
+.notification-icon.warning {
+    background: linear-gradient(135deg, #fa709a, #fee140);
+}
+
+.notification-icon.info {
+    background: linear-gradient(135deg, #4facfe, #00f2fe);
+}
+
+.notification-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.notification-title {
+    font-weight: 600;
+    color: var(--text-dark);
+    margin-bottom: 0.25rem;
+    font-size: 0.95rem;
+}
+
+.notification-message {
+    color: var(--text-light);
+    font-size: 0.85rem;
+    margin-bottom: 0.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+.notification-time {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    color: var(--text-light);
+}
+
+.notification-actions {
+    display: flex;
+    align-items: flex-start;
+}
+
+.notification-delete-btn {
+    background: none;
+    border: none;
+    color: var(--text-light);
+    cursor: pointer;
+    padding: 0.25rem;
+    border-radius: 4px;
+    transition: all 0.3s ease;
+    opacity: 0;
+}
+
+.notification-item:hover .notification-delete-btn {
+    opacity: 1;
+}
+
+.notification-delete-btn:hover {
+    background: rgba(245, 87, 108, 0.1);
+    color: #f5576c;
+}
+
+/* Notification Footer */
+.notification-footer {
+    padding: 1rem;
+    border-top: 2px solid var(--border-color);
+}
+
+.view-all-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.75rem;
+    background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+    color: white;
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.view-all-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(37, 117, 252, 0.3);
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+    .notification-dropdown {
+        width: 100vw;
+        max-width: 100vw;
+        right: -20px;
+        border-radius: 16px 16px 0 0;
+    }
+}
+</style>
+
+<script th:inline="javascript">
+/*<![CDATA[*/
+document.addEventListener('DOMContentLoaded', function() {
+    const bell = document.getElementById('notificationBell');
+    const dropdown = document.getElementById('notificationDropdown');
+    const markAllReadBtn = document.getElementById('markAllReadBtn');
+    
+    // Toggle dropdown
+    if (bell) {
+        bell.addEventListener('click', function(e) {
+            e.stopPropagation();
+            dropdown.classList.toggle('show');
+        });
+    }
+    
+    // Close dropdown when clicking outside
+    document.addEventListener('click', function(e) {
+        if (!dropdown.contains(e.target) && !bell.contains(e.target)) {
+            dropdown.classList.remove('show');
+        }
+    });
+    
+    // Handle notification click
+    document.querySelectorAll('.notification-item').forEach(item => {
+        item.addEventListener('click', function(e) {
+            if (e.target.closest('.notification-delete-btn')) {
+                return; // Don't navigate if delete button clicked
+            }
+            
+            const notificationId = this.dataset.id;
+            const url = this.dataset.url;
+            
+            // Mark as read
+            fetch(`/api/notifications/${notificationId}/read`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            }).then(() => {
+                if (url) {
+                    window.location.href = url;
+                }
+            });
+        });
+    });
+    
+    // Handle delete notification
+    document.querySelectorAll('.notification-delete-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const notificationId = this.dataset.id;
+            
+            if (confirm('Bạn có chắc muốn xóa thông báo này?')) {
+                fetch(`/api/notifications/${notificationId}`, {
+                    method: 'DELETE'
+                }).then(() => {
+                    location.reload();
+                });
+            }
+        });
+    });
+    
+    // Mark all as read
+    if (markAllReadBtn) {
+        markAllReadBtn.addEventListener('click', function() {
+            fetch('/api/notifications/mark-all-read', {
+                method: 'POST'
+            }).then(() => {
+                location.reload();
+            });
+        });
+    }
+    
+    // Poll for new notifications every 30 seconds
+    setInterval(function() {
+        fetch('/api/notifications/count')
+            .then(response => response.json())
+            .then(data => {
+                const badge = document.getElementById('notificationCount');
+                if (data.count > 0) {
+                    if (badge) {
+                        badge.textContent = data.count;
+                    } else {
+                        const newBadge = document.createElement('span');
+                        newBadge.className = 'notification-badge';
+                        newBadge.id = 'notificationCount';
+                        newBadge.textContent = data.count;
+                        bell.appendChild(newBadge);
+                    }
+                } else if (badge) {
+                    badge.remove();
+                }
+            });
+    }, 30000);
+});
+/*]]>*/
+</script>
+</body>
+</html>

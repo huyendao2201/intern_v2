@@ -14,8 +14,10 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Controller
 @RequestMapping("/student")
@@ -25,28 +27,63 @@ public class StudentController {
 
     private final StudentService studentService;
     private final FileStorageService fileStorageService;
+    private final StudentCompanyProposalService proposalService;
+    private final org.internshipmanagement.repository.InternshipPeriodRepository periodRepository;
 
     @GetMapping("/dashboard")
     public String dashboard(Model model) {
-        Optional<Student> studentOpt = studentService.getCurrentStudent();
+        log.info("=== Student Dashboard Access ===");
         
-        // If student profile doesn't exist, redirect to registration
-        if (studentOpt.isEmpty()) {
-            log.warn("Student profile not found, redirecting to registration");
-            return "redirect:/register/profile/student";
+        // Initialize default values first
+        model.addAttribute("registrations", List.of());
+        model.addAttribute("proposals", List.of());
+        model.addAttribute("progress", List.of());
+        model.addAttribute("reports", List.of());
+        model.addAttribute("evaluations", List.of());
+        model.addAttribute("reportPeriods", List.of());
+        model.addAttribute("progressPercentage", 0.0);
+        
+        try {
+            Optional<Student> studentOpt = studentService.getCurrentStudent();
+            log.info("getCurrentStudent result: {}", studentOpt.isPresent() ? "Found" : "Empty");
+            
+            if (studentOpt.isEmpty()) {
+                log.warn("Student profile not found, redirecting to registration");
+                return "redirect:/register/profile/student";
+            }
+            
+            Student student = studentOpt.get();
+            log.info("Student found: ID={}, Name={}", student.getId(), 
+                     student.getUser() != null ? student.getUser().getFullName() : "NO USER");
+            
+            if (student.getUser() == null) {
+                log.error("Student has no user associated, redirecting to registration");
+                return "redirect:/register/profile/student";
+            }
+            
+            // Add student to model
+            model.addAttribute("student", student);
+            
+            // Load dashboard data
+            loadDashboardData(model, student);
+            
+        } catch (Exception e) {
+            log.error("=== CRITICAL ERROR in Student Dashboard ===", e);
+            log.error("Error class: {}", e.getClass().getName());
+            log.error("Error message: {}", e.getMessage());
+            e.printStackTrace();
+            
+            model.addAttribute("error", "Lỗi khi tải dashboard: " + e.getMessage());
         }
         
-        Student student = studentOpt.get();
-        
-        // Validate student has user
-        if (student.getUser() == null) {
-            log.error("Student has no user associated, redirecting to registration");
-            return "redirect:/register/profile/student";
-        }
-        
+        return "student/dashboard";
+    }
+    
+    private void loadDashboardData(Model model, Student student) {
         // Get data safely - these methods may throw exceptions if student is invalid
         // Use empty lists as defaults to avoid null pointer exceptions
         List<InternshipRegistration> registrations = List.of();
+        List<StudentCompanyProposal> proposals = List.of();
         List<InternshipProgress> progress = List.of();
         List<Report> reports = List.of();
         List<Evaluation> evaluations = List.of();
@@ -62,6 +99,16 @@ public class StudentController {
         } catch (Exception e) {
             log.error("Unexpected error getting registrations", e);
             errorMessage = "Có lỗi xảy ra khi tải dữ liệu";
+        }
+        
+        // Load student's company proposals
+        try {
+            proposals = proposalService.getStudentProposals(student);
+            log.info("Loaded {} proposals for student", proposals.size());
+        } catch (RuntimeException e) {
+            log.warn("Error getting proposals: {}", e.getMessage());
+        } catch (Exception e) {
+            log.error("Unexpected error getting proposals", e);
         }
         
         try {
@@ -104,20 +151,28 @@ public class StudentController {
             log.error("Unexpected error getting report periods", e);
         }
 
+        // Load current active period
+        InternshipPeriod currentPeriod = null;
+        try {
+            currentPeriod = periodRepository.findByActiveTrue().orElse(null);
+        } catch (Exception e) {
+            log.warn("Error getting current period: {}", e.getMessage());
+        }
+        
         model.addAttribute("student", student);
         model.addAttribute("registrations", registrations);
+        model.addAttribute("proposals", proposals);
         model.addAttribute("progress", progress);
         model.addAttribute("reports", reports);
         model.addAttribute("evaluations", evaluations);
         model.addAttribute("reportPeriods", reportPeriods);
         model.addAttribute("progressPercentage", progressPercentage);
+        model.addAttribute("currentPeriod", currentPeriod);
         
         // Add error message if any
         if (errorMessage != null) {
             model.addAttribute("error", errorMessage);
         }
-        
-        return "student/dashboard";
     }
 
     @GetMapping("/periods")
@@ -176,10 +231,51 @@ public class StudentController {
         List<ReportPeriod> allPeriods = studentService.getAllReportPeriodsForMyPeriod();
         Double progressPercentage = studentService.calculateProgress();
         
+        // Get all internship periods related to student (from registrations and report periods)
+        List<InternshipPeriod> internshipPeriods = new ArrayList<>();
+        try {
+            // Get periods from registrations
+            List<InternshipRegistration> registrations = studentService.getMyRegistrations();
+            List<InternshipPeriod> periodsFromRegistrations = registrations.stream()
+                .map(InternshipRegistration::getPeriod)
+                .filter(p -> p != null)
+                .collect(Collectors.toList());
+            
+            log.info("Periods from registrations: {}", periodsFromRegistrations.size());
+            
+            // Get periods from available report periods
+            List<InternshipPeriod> periodsFromReports = availablePeriods.stream()
+                .map(ReportPeriod::getPeriod)
+                .filter(p -> p != null)
+                .collect(Collectors.toList());
+            
+            log.info("Periods from report periods: {}", periodsFromReports.size());
+            log.info("Available report periods: {}", availablePeriods.size());
+            
+            // Combine and remove duplicates by ID
+            java.util.Set<Long> seenIds = new java.util.HashSet<>();
+            internshipPeriods.addAll(periodsFromRegistrations);
+            internshipPeriods.addAll(periodsFromReports);
+            internshipPeriods = internshipPeriods.stream()
+                .filter(p -> p.getId() != null && seenIds.add(p.getId()))
+                .collect(Collectors.toList());
+            
+            log.info("Total unique internship periods for filter: {}", internshipPeriods.size());
+            if (!internshipPeriods.isEmpty()) {
+                log.info("Internship periods: {}", internshipPeriods.stream()
+                    .map(InternshipPeriod::getName)
+                    .collect(Collectors.joining(", ")));
+            }
+                
+        } catch (Exception e) {
+            log.error("Error loading internship periods", e);
+        }
+        
         model.addAttribute("reports", reports);
         model.addAttribute("availablePeriods", availablePeriods);
         model.addAttribute("allPeriods", allPeriods);
         model.addAttribute("progressPercentage", progressPercentage);
+        model.addAttribute("internshipPeriods", internshipPeriods);
         return "student/upload-report";
     }
 

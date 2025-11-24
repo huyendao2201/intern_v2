@@ -22,6 +22,9 @@
           <a th:href="@{/student/periods}" class="nav-item">
             <i class="fas fa-calendar-alt"></i> Đăng ký đợt thực tập
           </a>
+          <a th:href="@{/student/propose-company}" class="nav-item">
+            <i class="fas fa-building-user"></i> Đề xuất công ty riêng
+          </a>
           <a th:href="@{/student/progress}" class="nav-item">
             <i class="fas fa-tasks"></i> Nhật ký thực tập
           </a>
@@ -30,6 +33,12 @@
           </a>
           <a th:href="@{/student/evaluation}" class="nav-item">
             <i class="fas fa-star"></i> Đánh giá
+          </a>
+          <a th:href="@{/calendar}" class="nav-item">
+            <i class="fas fa-calendar-alt"></i> Lịch & Timeline
+          </a>
+          <a th:href="@{/notifications}" class="nav-item">
+            <i class="fas fa-bell"></i> Thông báo
           </a>
         </div>
         
@@ -43,6 +52,12 @@
           </a>
           <a th:href="@{/lecturer/company-form}" class="nav-item">
             <i class="fas fa-building"></i> Đăng ký công ty
+          </a>
+          <a th:href="@{/calendar}" class="nav-item">
+            <i class="fas fa-calendar-alt"></i> Lịch & Timeline
+          </a>
+          <a th:href="@{/notifications}" class="nav-item">
+            <i class="fas fa-bell"></i> Thông báo
           </a>
         </div>
         
@@ -60,6 +75,12 @@
           <a th:href="@{/company/profile}" class="nav-item">
             <i class="fas fa-user-circle"></i> Thông tin công ty
           </a>
+          <a th:href="@{/calendar}" class="nav-item">
+            <i class="fas fa-calendar-alt"></i> Lịch & Timeline
+          </a>
+          <a th:href="@{/notifications}" class="nav-item">
+            <i class="fas fa-bell"></i> Thông báo
+          </a>
         </div>
         
         <!-- Admin Sidebar -->
@@ -70,14 +91,17 @@
           <a th:href="@{/admin/company-approval}" class="nav-item">
             <i class="fas fa-check-circle"></i> Duyệt công ty
           </a>
+          <!--<a th:href="@{/admin/company-proposals}" class="nav-item">
+            <i class="fas fa-file-signature"></i> Duyệt đề xuất CT
+          </a>-->
           <a th:href="@{/admin/internship-periods}" class="nav-item">
             <i class="fas fa-calendar-alt"></i> Kỳ thực tập
           </a>
-          <a th:href="@{/admin/registrations}" class="nav-item">
-            <i class="fas fa-clipboard-list"></i> Duyệt đăng ký
+          <a th:href="@{/admin/classes}" class="nav-item">
+            <i class="fas fa-school"></i> Quản lý lớp & sinh viên
           </a>
-          <a th:href="@{/admin/students}" class="nav-item">
-            <i class="fas fa-user-graduate"></i> Quản lý sinh viên
+          <a th:href="@{/admin/students/bulk-import}" class="nav-item">
+            <i class="fas fa-user-plus"></i> Thêm danh sách SV
           </a>
           <a th:href="@{/admin/lecturers}" class="nav-item">
             <i class="fas fa-user-tie"></i> Quản lý giảng viên
@@ -88,17 +112,14 @@
           <a th:href="@{/admin/statistics}" class="nav-item">
             <i class="fas fa-chart-bar"></i> Thống kê
           </a>
-          <a th:href="@{/admin/profile}" class="nav-item">
-            <i class="fas fa-user-circle"></i> Thông tin cá nhân
+          <a th:href="@{/admin/audit-logs}" class="nav-item">
+            <i class="fas fa-history"></i> Audit Logs
           </a>
-        </div>
-      </nav>
-    </aside>
-  </div>
-</body>
-</html>
-
-
+          <a th:href="@{/notifications}" class="nav-item">
+            <i class="fas fa-bell"></i> Thông báo
+          </a>
+          <a th:href="@{/calendar}" class="nav-item">
+            <i class="fas fa-calendar-alt"></i> Lịch & Timeline
           </a>
           <a th:href="@{/admin/profile}" class="nav-item">
             <i class="fas fa-user-circle"></i> Thông tin cá nhân
@@ -109,4 +130,3 @@
   </div>
 </body>
 </html>
-

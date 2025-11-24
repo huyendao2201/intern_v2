@@ -26,5 +26,8 @@ public interface ReportRepository extends JpaRepository<Report, Long> {
            "WHERE r.reportPeriod = :reportPeriod " +
            "ORDER BY r.createdAt DESC")
     List<Report> findByReportPeriodWithJoins(@Param("reportPeriod") ReportPeriod reportPeriod);
+    
+    // Dashboard statistics
+    long countByScoredFalse();
+    List<Report> findTop10ByOrderBySubmittedAtDesc();
 }
-

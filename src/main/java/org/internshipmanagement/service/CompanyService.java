@@ -25,6 +25,8 @@ public class CompanyService {
     private final ReportRepository reportRepository;
     private final InternshipPeriodRepository periodRepository;
     private final UserService userService;
+    private final NotificationService notificationService;
+    private final AuditLogService auditLogService;
 
     @Transactional(readOnly = true)
     public Optional<Company> getCurrentCompany() {
@@ -156,6 +158,7 @@ public class CompanyService {
             throw new RuntimeException("This registration does not belong to your company");
         }
         
+        String oldStatus = registration.getStatus().name();
         registration.setCompanyApproved(approve);
         if (approve) {
             registration.setStatus(InternshipRegistration.RegistrationStatus.APPROVED);
@@ -163,7 +166,37 @@ public class CompanyService {
             registration.setStatus(InternshipRegistration.RegistrationStatus.REJECTED);
         }
 
-        return registrationRepository.save(registration);
+        InternshipRegistration saved = registrationRepository.save(registration);
+        
+        // Audit log
+        auditLogService.logActionWithValues(
+            approve ? AuditLog.Action.REGISTRATION_APPROVED : AuditLog.Action.REGISTRATION_REJECTED,
+            "InternshipRegistration",
+            registration.getId(),
+            registration.getStudent().getUser().getName(),
+            (approve ? "Công ty phê duyệt" : "Công ty từ chối") + " đơn đăng ký thực tập",
+            oldStatus,
+            registration.getStatus().name()
+        );
+        
+        // Notification to student
+        String notifTitle = approve ? "✅ Đơn đăng ký được duyệt" : "❌ Đơn đăng ký bị từ chối";
+        String notifMessage = approve 
+            ? "Đơn đăng ký thực tập của bạn tại " + company.getName() + " đã được công ty phê duyệt. Vui lòng chờ admin phê duyệt cuối cùng."
+            : "Đơn đăng ký thực tập của bạn tại " + company.getName() + " đã bị công ty từ chối.";
+        
+        notificationService.createNotification(
+            registration.getStudent().getUser(),
+            approve ? Notification.NotificationType.REGISTRATION_APPROVED : Notification.NotificationType.REGISTRATION_REJECTED,
+            notifTitle,
+            notifMessage,
+            "/student/dashboard",
+            "InternshipRegistration",
+            registration.getId(),
+            approve ? Notification.Priority.HIGH : Notification.Priority.NORMAL
+        );
+        
+        return saved;
     }
 
     @Transactional
@@ -190,9 +223,13 @@ public class CompanyService {
             .toList();
 
         Evaluation evaluation;
-        if (!existingEvaluations.isEmpty()) {
+        boolean isNew = existingEvaluations.isEmpty();
+        Double oldScore = null;
+        
+        if (!isNew) {
             // Update existing evaluation
             evaluation = existingEvaluations.get(0);
+            oldScore = evaluation.getScore();
         } else {
             // Create new evaluation
             evaluation = new Evaluation();
@@ -208,7 +245,32 @@ public class CompanyService {
         evaluation.setAttitudeScore(attitudeScore);
         evaluation.setWorkResultScore(workResultScore);
 
-        return evaluationRepository.save(evaluation);
+        Evaluation saved = evaluationRepository.save(evaluation);
+        
+        // Audit log
+        auditLogService.logActionWithValues(
+            isNew ? AuditLog.Action.EVALUATION_CREATED : AuditLog.Action.EVALUATION_UPDATED,
+            "Evaluation",
+            saved.getId(),
+            student.getUser().getName(),
+            "Công ty " + company.getName() + (isNew ? " đánh giá" : " cập nhật đánh giá") + " sinh viên",
+            oldScore != null ? oldScore.toString() : null,
+            score.toString()
+        );
+        
+        // Notification to student
+        notificationService.createNotification(
+            student.getUser(),
+            Notification.NotificationType.EVALUATION_RECEIVED,
+            "⭐ Nhận được đánh giá từ công ty",
+            "Bạn đã nhận được đánh giá từ " + company.getName() + " với điểm số: " + score + "/10",
+            "/student/evaluation",
+            "Evaluation",
+            saved.getId(),
+            Notification.Priority.NORMAL
+        );
+        
+        return saved;
     }
 
     @Transactional(readOnly = true)
@@ -218,8 +280,36 @@ public class CompanyService {
                 .orElseThrow(() -> new RuntimeException("Company not found"));
             log.debug("Fetching report periods for company ID: {}", company.getId());
             
-            List<ReportPeriod> reportPeriods = reportPeriodRepository.findByCompanyWithJoins(company);
-            log.debug("Found {} report periods", reportPeriods.size());
+            // Get report periods created by this company
+            List<ReportPeriod> companyReportPeriods = reportPeriodRepository.findByCompanyWithJoins(company);
+            log.debug("Found {} company-created report periods", companyReportPeriods.size());
+            
+            // Get report periods from internship periods where students registered with this company
+            List<InternshipRegistration> registrations = registrationRepository.findByCompany(company);
+            List<InternshipPeriod> periods = registrations.stream()
+                .map(InternshipRegistration::getPeriod)
+                .filter(p -> p != null)
+                .distinct()
+                .toList();
+            
+            List<ReportPeriod> periodReportPeriods = new java.util.ArrayList<>();
+            for (InternshipPeriod period : periods) {
+                List<ReportPeriod> rps = reportPeriodRepository.findByPeriod(period);
+                if (rps != null) {
+                    periodReportPeriods.addAll(rps);
+                }
+            }
+            log.debug("Found {} period-based report periods", periodReportPeriods.size());
+            
+            // Combine and remove duplicates
+            List<ReportPeriod> reportPeriods = new java.util.ArrayList<>();
+            reportPeriods.addAll(companyReportPeriods);
+            reportPeriods.addAll(periodReportPeriods);
+            reportPeriods = reportPeriods.stream()
+                .distinct()
+                .toList();
+            
+            log.debug("Total {} unique report periods", reportPeriods.size());
             
             // Force initialize all lazy-loaded associations to avoid LazyInitializationException
             for (ReportPeriod rp : reportPeriods) {
@@ -293,14 +383,28 @@ public class CompanyService {
             .orElseThrow(() -> new RuntimeException("Report period not found"));
         
         // Kiểm tra quyền truy cập
-        if (reportPeriod.getCompany() == null || !reportPeriod.getCompany().getId().equals(company.getId())) {
+        // Company có quyền xem nếu:
+        // 1. Report period do công ty tạo, HOẶC
+        // 2. Report period thuộc internship period mà công ty có sinh viên đăng ký
+        boolean hasAccess = false;
+        
+        if (reportPeriod.getCompany() != null && reportPeriod.getCompany().getId().equals(company.getId())) {
+            hasAccess = true; // Company created this report period
+        } else if (reportPeriod.getPeriod() != null) {
+            // Check if company has students in this internship period
+            List<InternshipRegistration> registrations = registrationRepository.findByCompany(company);
+            hasAccess = registrations.stream()
+                .anyMatch(r -> r.getPeriod() != null && r.getPeriod().getId().equals(reportPeriod.getPeriod().getId()));
+        }
+        
+        if (!hasAccess) {
             throw new RuntimeException("Bạn không có quyền xem báo cáo của đợt này");
         }
         
-        // Lấy tất cả các báo cáo của đợt này, nhưng chỉ của sinh viên đã được công ty chấp nhận
+        // Lấy tất cả các báo cáo của đợt này
         List<Report> allReports = reportRepository.findByReportPeriodWithJoins(reportPeriod);
         
-        // Lọc chỉ lấy báo cáo của sinh viên đã được công ty chấp nhận trong đợt thực tập này
+        // Lọc chỉ lấy báo cáo của sinh viên đã được công ty chấp nhận
         return allReports.stream()
             .filter(report -> {
                 if (report.getRegistration() == null) {
@@ -310,9 +414,7 @@ public class CompanyService {
                 return registration.getCompany() != null && 
                        registration.getCompany().getId().equals(company.getId()) &&
                        registration.getCompanyApproved() != null && 
-                       registration.getCompanyApproved() == true &&
-                       registration.getPeriod() != null &&
-                       registration.getPeriod().getId().equals(reportPeriod.getPeriod().getId());
+                       registration.getCompanyApproved() == true;
             })
             .collect(java.util.stream.Collectors.toList());
     }
@@ -337,10 +439,36 @@ public class CompanyService {
             throw new RuntimeException("Điểm phải từ 0 đến 10");
         }
         
+        Double oldScore = report.getCompanyScore();
         report.setCompanyScore(score);
         report.setStatus(Report.ReportStatus.REVIEWED);
         
-        return reportRepository.save(report);
+        Report saved = reportRepository.save(report);
+        
+        // Audit log
+        auditLogService.logActionWithValues(
+            AuditLog.Action.REPORT_SCORED_BY_COMPANY,
+            "Report",
+            report.getId(),
+            report.getTitle(),
+            "Công ty " + company.getName() + " chấm điểm báo cáo",
+            oldScore != null ? oldScore.toString() : null,
+            score.toString()
+        );
+        
+        // Notification to student
+        notificationService.createNotification(
+            report.getStudent().getUser(),
+            Notification.NotificationType.REPORT_SCORED,
+            "📊 Báo cáo được chấm điểm",
+            "Báo cáo \"" + report.getTitle() + "\" đã được công ty " + company.getName() + " chấm điểm: " + score + "/10",
+            "/student/upload-report",
+            "Report",
+            report.getId(),
+            Notification.Priority.NORMAL
+        );
+        
+        return saved;
     }
 
     @Transactional

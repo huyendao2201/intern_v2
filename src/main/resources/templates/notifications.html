@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Thông báo')}"></head>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <h1><i class="fas fa-bell"></i> Thông báo</h1>
+      </div>
+
+      <!-- Under Construction -->
+      <div class="under-construction">
+        <div class="construction-icon">
+          <i class="fas fa-hard-hat"></i>
+        </div>
+        <h2>Tính năng đang trong quá trình hoàn thiện</h2>
+        <p>Chúng tôi đang phát triển tính năng thông báo để mang đến trải nghiệm tốt nhất cho bạn.</p>
+        <p>Vui lòng quay lại sau!</p>
+        <div class="construction-features">
+          <div class="feature-item">
+            <i class="fas fa-bell"></i>
+            <span>Thông báo thời gian thực</span>
+          </div>
+          <div class="feature-item">
+            <i class="fas fa-envelope"></i>
+            <span>Thông báo qua email</span>
+          </div>
+          <div class="feature-item">
+            <i class="fas fa-mobile-alt"></i>
+            <span>Thông báo đẩy</span>
+          </div>
+          <div class="feature-item">
+            <i class="fas fa-filter"></i>
+            <span>Lọc và phân loại</span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script th:src="@{/js/app.js}"></script>
+
+  <style>
+    .under-construction {
+      background: white;
+      border-radius: 16px;
+      padding: 4rem 2rem;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      max-width: 800px;
+      margin: 2rem auto;
+    }
+
+    .construction-icon {
+      font-size: 6rem;
+      color: #f39c12;
+      margin-bottom: 2rem;
+      animation: bounce 2s infinite;
+    }
+
+    @keyframes bounce {
+      0%, 100% {
+        transform: translateY(0);
+      }
+      50% {
+        transform: translateY(-20px);
+      }
+    }
+
+    .under-construction h2 {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text-dark);
+      margin-bottom: 1rem;
+    }
+
+    .under-construction p {
+      font-size: 1.1rem;
+      color: var(--text-light);
+      margin-bottom: 1rem;
+      line-height: 1.6;
+    }
+
+    .construction-features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.5rem;
+      margin-top: 3rem;
+    }
+
+    .feature-item {
+      background: linear-gradient(135deg, rgba(37, 117, 252, 0.05), rgba(37, 117, 252, 0.1));
+      padding: 1.5rem;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      transition: all 0.3s ease;
+    }
+
+    .feature-item:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 24px rgba(37, 117, 252, 0.15);
+    }
+
+    .feature-item i {
+      font-size: 2.5rem;
+      color: var(--primary-color);
+    }
+
+    .feature-item span {
+      font-weight: 600;
+      color: var(--text-dark);
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 768px) {
+      .under-construction {
+        padding: 3rem 1.5rem;
+      }
+
+      .construction-icon {
+        font-size: 4rem;
+      }
+
+      .under-construction h2 {
+        font-size: 1.5rem;
+      }
+
+      .under-construction p {
+        font-size: 1rem;
+      }
+
+      .construction-features {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+      }
+    }
+  </style>
+</body>
+</html>

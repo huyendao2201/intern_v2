@@ -24,9 +24,13 @@ public class Student {
     @Column(name = "student_code", unique = true, nullable = false)
     private String studentCode;
 
-    private String className;
+    private String className; // Deprecated: Sử dụng studentClass thay thế
     private String phone;
     private String address;
+
+    @ManyToOne
+    @JoinColumn(name = "class_id")
+    private StudentClass studentClass; // Lớp học của sinh viên
 
     @ManyToOne
     @JoinColumn(name = "lecturer_id")

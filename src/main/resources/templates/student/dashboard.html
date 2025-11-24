@@ -9,7 +9,9 @@
       <div class="dashboard-header">
         <h1>Dashboard</h1>
         <div class="user-info">
-          <span th:text="${student.user.name}">Tên sinh viên</span>
+          <span th:if="${student != null and student.user != null}" 
+                th:text="${student.user.name}">Tên sinh viên</span>
+          <span th:if="${student == null or student.user == null}">Sinh viên</span>
           <a th:href="@{/logout}" class="btn-logout">
             <i class="fas fa-right-from-bracket"></i> Đăng xuất
           </a>
@@ -23,6 +25,32 @@
         <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
       </div>
 
+      <!-- Current Period Info -->
+      <div th:if="${currentPeriod != null}" class="alert" style="background: linear-gradient(135deg, #667eea, #764ba2); color: white; border: none; margin-bottom: 2rem;">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+          <i class="fas fa-calendar-alt fa-2x"></i>
+          <div style="flex: 1;">
+            <h3 style="margin: 0; font-size: 1.2rem;" th:text="${currentPeriod.name}">Kỳ thực tập</h3>
+            <p style="margin: 0.5rem 0 0 0; opacity: 0.9;">
+              <i class="fas fa-clock"></i>
+              <span th:text="${currentPeriod.startDate != null ? #temporals.format(currentPeriod.startDate, 'dd/MM/yyyy') : 'N/A'}">01/01/2024</span>
+              -
+              <span th:text="${currentPeriod.endDate != null ? #temporals.format(currentPeriod.endDate, 'dd/MM/yyyy') : 'N/A'}">31/12/2024</span>
+            </p>
+          </div>
+          <div style="text-align: right;">
+            <span class="badge" style="background: rgba(255,255,255,0.3); padding: 0.5rem 1rem; font-size: 0.9rem;">
+              <i class="fas fa-info-circle"></i> Đang diễn ra
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div th:if="${currentPeriod == null}" class="alert alert-warning">
+        <i class="fas fa-exclamation-triangle"></i>
+        <strong>Chưa có kỳ thực tập nào đang mở.</strong> Vui lòng chờ thông báo từ nhà trường.
+      </div>
+
       <!-- Stats Cards -->
       <div class="stats-grid">
         <div class="stat-card">
@@ -32,6 +60,16 @@
           <div class="stat-info">
             <h3 th:text="${#lists.size(registrations)}">0</h3>
             <p>Đơn đăng ký</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon" style="background: linear-gradient(135deg, #667eea, #764ba2);">
+            <i class="fas fa-file-signature"></i>
+          </div>
+          <div class="stat-info">
+            <h3 th:text="${#lists.size(proposals)}">0</h3>
+            <p>Đề xuất công ty</p>
           </div>
         </div>
 
@@ -77,6 +115,7 @@
             <thead>
               <tr>
                 <th>Công ty</th>
+                <th>Kỳ thực tập</th>
                 <th>Trạng thái</th>
                 <th>Ngày đăng ký</th>
                 <th>Thao tác</th>
@@ -84,20 +123,109 @@
             </thead>
             <tbody>
               <tr th:if="${#lists.isEmpty(registrations)}">
-                <td colspan="4" style="text-align: center; padding: 2rem; color: var(--text-light);">
+                <td colspan="5" style="text-align: center; padding: 2rem; color: var(--text-light);">
                   Chưa có đơn đăng ký nào
                 </td>
               </tr>
               <tr th:each="reg : ${registrations}">
-                <td th:text="${reg.company.name}">Tên công ty</td>
                 <td>
-                  <span class="badge" th:classappend="${reg.status == T(org.internshipmanagement.model.InternshipRegistration$RegistrationStatus).APPROVED} ? 'badge-success' : 
-                                                       (${reg.status == T(org.internshipmanagement.model.InternshipRegistration$RegistrationStatus).REJECTED} ? 'badge-danger' : 'badge-warning')"
-                      th:text="${reg.status}">PENDING</span>
+                  <strong th:text="${reg.company != null ? reg.company.name : 'N/A'}">Tên công ty</strong>
                 </td>
-                <td th:text="${reg.createdAt != null ? #temporals.format(reg.createdAt, 'dd/MM/yyyy') : 'N/A'}">01/01/2024</td>
+                <td>
+                  <span th:if="${reg.period != null}" class="badge badge-info" th:text="${reg.period.name}">Kỳ thực tập</span>
+                  <span th:if="${reg.period == null}" class="text-muted">N/A</span>
+                </td>
+                <td>
+                  <span th:if="${reg.status != null and reg.status.name() == 'APPROVED'}" 
+                        class="badge badge-success">Đã duyệt</span>
+                  <span th:if="${reg.status != null and reg.status.name() == 'REJECTED'}" 
+                        class="badge badge-danger">Từ chối</span>
+                  <span th:if="${reg.status != null and reg.status.name() == 'PENDING'}" 
+                        class="badge badge-warning">Chờ duyệt</span>
+                  <span th:if="${reg.status == null}" class="badge badge-secondary">N/A</span>
+                </td>
+                <td>
+                  <span th:if="${reg.createdAt != null}" th:text="${#temporals.format(reg.createdAt, 'dd/MM/yyyy')}">01/01/2024</span>
+                  <span th:if="${reg.createdAt == null}">N/A</span>
+                </td>
                 <td>
                   <a th:href="@{/student/periods}" class="btn-sm btn-primary">Xem chi tiết</a>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Company Proposals -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2><i class="fas fa-file-signature"></i> Đề xuất công ty của tôi</h2>
+          <a th:href="@{/student/propose-company}" class="btn-primary">Đề xuất công ty mới</a>
+        </div>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tên công ty</th>
+                <th>Vị trí thực tập</th>
+                <th>Trạng thái</th>
+                <th>Ngày đề xuất</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:if="${#lists.isEmpty(proposals)}">
+                <td colspan="5" style="text-align: center; padding: 2rem; color: var(--text-light);">
+                  <i class="fas fa-inbox fa-2x" style="display: block; margin-bottom: 1rem; opacity: 0.3;"></i>
+                  Bạn chưa đề xuất công ty nào
+                </td>
+              </tr>
+              <tr th:each="proposal : ${proposals}">
+                <td>
+                  <strong th:text="${proposal.companyName}">Tên công ty</strong>
+                  <br/>
+                  <small class="text-muted" th:if="${proposal.createdCompany != null}">
+                    <i class="fas fa-check-circle text-success"></i> Đã tạo công ty
+                  </small>
+                </td>
+                <td th:text="${proposal.internshipPosition}">Vị trí</td>
+                <td>
+                  <span th:if="${proposal.status != null and proposal.status.name() == 'APPROVED'}" 
+                        class="badge badge-success">
+                    <i class="fas fa-check-circle"></i> Đã duyệt
+                  </span>
+                  <span th:if="${proposal.status != null and proposal.status.name() == 'REJECTED'}" 
+                        class="badge badge-danger">
+                    <i class="fas fa-times-circle"></i> Từ chối
+                  </span>
+                  <span th:if="${proposal.status != null and proposal.status.name() == 'PENDING'}" 
+                        class="badge badge-warning">
+                    <i class="fas fa-clock"></i> Chờ duyệt
+                  </span>
+                  <span th:if="${proposal.status != null and proposal.status.name() == 'UNDER_REVIEW'}" 
+                        class="badge badge-info">
+                    <i class="fas fa-eye"></i> Đang xét
+                  </span>
+                  <span th:if="${proposal.status == null}" class="badge badge-secondary">N/A</span>
+                </td>
+                <td>
+                  <span th:if="${proposal.submittedAt != null}" 
+                        th:text="${#temporals.format(proposal.submittedAt, 'dd/MM/yyyy HH:mm')}">01/01/2024</span>
+                  <span th:if="${proposal.submittedAt == null}">N/A</span>
+                </td>
+                <td>
+                  <button type="button" class="btn-sm btn-secondary" 
+                          th:onclick="'showProposalInfo(' + ${proposal.id} + ')'"
+                          title="Xem chi tiết">
+                    <i class="fas fa-eye"></i>
+                  </button>
+                  <span th:if="${proposal.status != null and proposal.status.name() == 'REJECTED' and proposal.rejectionReason != null}"
+                        class="btn-sm btn-danger"
+                        th:title="${proposal.rejectionReason}"
+                        style="cursor: help;">
+                    <i class="fas fa-exclamation-circle"></i>
+                  </span>
                 </td>
               </tr>
             </tbody>
@@ -124,7 +252,7 @@
               </tr>
             </thead>
             <tbody>
-              <tr th:if="${reportPeriods == null || #lists.isEmpty(reportPeriods)}">
+              <tr th:if="${reportPeriods == null or #lists.isEmpty(reportPeriods)}">
                 <td colspan="6" style="text-align: center; padding: 2rem; color: var(--text-light);">
                   Chưa có đợt báo cáo nào cần nộp
                 </td>
@@ -135,9 +263,8 @@
                   <span th:text="${'Đợt ' + rp.sequenceNumber}" style="font-weight: bold;">Đợt 1</span>
                 </td>
                 <td>
-                  <span class="badge badge-info" th:text="${rp.reportType != null ? rp.reportType : 'N/A'}">
-                    Loại báo cáo
-                  </span>
+                  <span class="badge badge-info" th:if="${rp.reportType != null}" th:text="${rp.reportType}">Loại báo cáo</span>
+                  <span class="badge badge-info" th:if="${rp.reportType == null}">N/A</span>
                 </td>
                 <td>
                   <span th:if="${rp.submissionEnd != null}"
@@ -148,7 +275,7 @@
                 </td>
                 <td>
                   <span class="badge badge-success" th:if="${rp.active}">Đang mở</span>
-                  <span class="badge badge-danger" th:if="${!rp.active}">Đã đóng</span>
+                  <span class="badge badge-danger" th:if="${not rp.active}">Đã đóng</span>
                 </td>
                 <td>
                   <a th:href="@{/student/upload-report}" class="btn-sm btn-primary">
@@ -221,12 +348,16 @@
               <tr th:each="report : ${reports}">
                 <td th:text="${report.reportType}">GIỮA KỲ</td>
                 <td th:text="${report.title}">Tiêu đề báo cáo</td>
-                <td th:text="${report.createdAt != null ? #temporals.format(report.createdAt, 'dd/MM/yyyy') : 'N/A'}">01/01/2024</td>
                 <td>
-                  <span class="badge badge-success" th:if="${report.status == T(org.internshipmanagement.model.Report$ReportStatus).APPROVED}">Đã duyệt</span>
-                  <span class="badge badge-warning" th:if="${report.status == T(org.internshipmanagement.model.Report$ReportStatus).SUBMITTED}">Đã nộp</span>
-                  <span class="badge badge-info" th:if="${report.status == T(org.internshipmanagement.model.Report$ReportStatus).REVIEWED}">Đang xem xét</span>
-                  <span class="badge badge-danger" th:if="${report.status == T(org.internshipmanagement.model.Report$ReportStatus).REJECTED}">Từ chối</span>
+                  <span th:if="${report.createdAt != null}" th:text="${#temporals.format(report.createdAt, 'dd/MM/yyyy')}">01/01/2024</span>
+                  <span th:if="${report.createdAt == null}">N/A</span>
+                </td>
+                <td>
+                  <span class="badge badge-success" th:if="${report.status != null and report.status.name() == 'APPROVED'}">Đã duyệt</span>
+                  <span class="badge badge-warning" th:if="${report.status != null and report.status.name() == 'SUBMITTED'}">Đã nộp</span>
+                  <span class="badge badge-info" th:if="${report.status != null and report.status.name() == 'REVIEWED'}">Đang xem xét</span>
+                  <span class="badge badge-danger" th:if="${report.status != null and report.status.name() == 'REJECTED'}">Từ chối</span>
+                  <span class="badge badge-secondary" th:if="${report.status == null}">N/A</span>
                 </td>
               </tr>
             </tbody>

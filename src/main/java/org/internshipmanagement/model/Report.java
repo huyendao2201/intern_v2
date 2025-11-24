@@ -57,6 +57,12 @@ public class Report {
     @Column(name = "lecturer_score")
     private Double lecturerScore; // Điểm của giảng viên
 
+    @Column(name = "submitted_at")
+    private LocalDateTime submittedAt; // Thời gian nộp báo cáo
+    
+    @Column(name = "scored")
+    private Boolean scored = false; // Đã chấm điểm chưa
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 
@@ -67,6 +73,9 @@ public class Report {
     protected void onCreate() {
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
+        if (submittedAt == null) {
+            submittedAt = LocalDateTime.now();
+        }
     }
 
     @PreUpdate

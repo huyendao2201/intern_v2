@@ -122,13 +122,13 @@
                 <td th:text="${rp.name}">Tên đợt</td>
                 <td th:text="${'Đợt ' + rp.sequenceNumber}" style="font-weight: bold;">Đợt 1</td>
                 <td>
-                  <span class="badge badge-info" th:if="${rp.reportType == T(org.internshipmanagement.model.Report.ReportType).WEEKLY}">
+                  <span class="badge badge-info" th:if="${rp.reportType != null and rp.reportType.name() == 'WEEKLY'}">
                     Báo cáo tuần
                   </span>
-                  <span class="badge badge-primary" th:if="${rp.reportType == T(org.internshipmanagement.model.Report.ReportType).FINAL}">
+                  <span class="badge badge-primary" th:if="${rp.reportType != null and rp.reportType.name() == 'FINAL'}">
                     Báo cáo cuối kỳ
                   </span>
-                  <span class="badge badge-secondary" th:if="${rp.reportType == T(org.internshipmanagement.model.Report.ReportType).CONFIRMATION_LETTER}">
+                  <span class="badge badge-secondary" th:if="${rp.reportType != null and rp.reportType.name() == 'CONFIRMATION_LETTER'}">
                     Giấy xác nhận
                   </span>
                 </td>

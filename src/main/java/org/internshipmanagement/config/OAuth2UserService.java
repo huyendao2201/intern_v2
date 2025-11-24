@@ -51,21 +51,14 @@ public class OAuth2UserService extends DefaultOAuth2UserService {
 
         log.info("Processing OAuth2 login for email: {}", email);
 
+        // Only allow login if email exists in system
         User user = userRepository.findByEmail(email)
-            .orElseGet(() -> {
-                log.info("Creating new user for email: {}", email);
-                User newUser = new User();
-                newUser.setEmail(email);
-                newUser.setName(name);
-                newUser.setPicture(picture);
-                newUser.setGoogleId(googleId);
-                // Don't set role yet - user will choose during registration
-                newUser.setRole(null);
-                User savedUser = userRepository.save(newUser);
-                // Flush to ensure user is persisted immediately
-                userRepository.flush();
-                log.info("Successfully created and saved new user with id: {} for email: {}", savedUser.getId(), email);
-                return savedUser;
+            .orElseThrow(() -> {
+                log.warn("Login attempt with email not in system: {}", email);
+                throw new OAuth2AuthenticationException(
+                    "Email " + email + " không tồn tại trong hệ thống. " +
+                    "Vui lòng liên hệ quản trị viên để được cấp quyền truy cập."
+                );
             });
 
         log.debug("Found user: {} (role: {})", user.getEmail(), user.getRole());
@@ -89,9 +82,16 @@ public class OAuth2UserService extends DefaultOAuth2UserService {
             log.debug("Updated user info");
         }
 
-        // If user has no role, give them a temporary role to access registration
-        String role = user.getRole() != null ? user.getRole().name() : "GUEST";
-        log.info("Assigning role {} to user {}", role, email);
+        // User must have a role assigned by admin
+        if (user.getRole() == null) {
+            log.warn("User {} has no role assigned", email);
+            throw new OAuth2AuthenticationException(
+                "Tài khoản của bạn chưa được phân quyền. Vui lòng liên hệ quản trị viên."
+            );
+        }
+        
+        String role = user.getRole().name();
+        log.info("User {} logged in with role {}", email, role);
         
         return new DefaultOAuth2User(
             Collections.singleton(new SimpleGrantedAuthority("ROLE_" + role)),

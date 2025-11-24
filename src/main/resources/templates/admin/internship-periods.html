@@ -72,7 +72,7 @@
                 <option th:each="lecturer : ${lecturers}" 
                         th:value="${lecturer.id}"
                         th:selected="${period.lecturer != null && period.lecturer.id == lecturer.id}"
-                        th:text="${lecturer.user.fullName + ' (' + lecturer.lecturerCode + ')'}">
+                        th:text="${lecturer.user.name + ' (' + lecturer.lecturerCode + ')'}">
                   Giảng viên
                 </option>
               </select>
@@ -122,7 +122,7 @@
                 <option value="">Tất cả</option>
                 <option th:each="lect : ${lecturers}" 
                         th:value="${lect.id}" 
-                        th:text="${lect.user.fullName + ' (' + lect.lecturerCode + ')'}"
+                        th:text="${lect.user.name + ' (' + lect.lecturerCode + ')'}"
                         th:selected="${lecturerId != null && lecturerId == lect.id}">
                   Giảng viên
                 </option>
@@ -207,7 +207,7 @@
                 </td>
                 <td>
                   <span th:if="${period.lecturer != null}" 
-                        th:text="${period.lecturer.user.fullName + ' (' + period.lecturer.lecturerCode + ')'}">
+                        th:text="${period.lecturer.user.name + ' (' + period.lecturer.lecturerCode + ')'}">
                     Giảng viên
                   </span>
                   <span th:if="${period.lecturer == null}" class="text-muted">
@@ -226,7 +226,7 @@
                 </td>
                 <td>
                   <div class="action-buttons">
-                    <form th:action="@{/admin/internship-periods/{id}/assign-lecturer(id=${period.id})}" 
+                    <!--<form th:action="@{/admin/internship-periods/{id}/assign-lecturer(id=${period.id})}" 
                           method="post" style="display: inline-block; margin-right: 0.5rem;">
                       <select name="lecturerId" class="form-control-sm" 
                               onchange="this.form.submit()" 
@@ -235,11 +235,32 @@
                         <option th:each="lecturer : ${lecturers}" 
                                 th:value="${lecturer.id}" 
                                 th:selected="${period.lecturer != null && period.lecturer.id == lecturer.id}"
-                                th:text="${lecturer.user.fullName}">
+                                th:text="${lecturer.user.name}">
                           Giảng viên
                         </option>
                       </select>
-                    </form>
+                    </form>-->
+                    <button type="button" 
+                            class="btn-sm btn-warning"
+                            onclick="openEditModal(this)"
+                            th:data-id="${period.id}"
+                            th:data-name="${period.name}"
+                            th:data-start="${period.startDate}"
+                            th:data-end="${period.endDate}"
+                            th:data-reg-start="${period.registrationStart}"
+                            th:data-reg-end="${period.registrationEnd}"
+                            th:data-report-deadline="${period.reportDeadline}"
+                            th:data-description="${period.description}"
+                            th:data-active="${period.active}"
+                            th:data-lecturer-id="${period.lecturer != null ? period.lecturer.id : ''}"
+                            title="Sửa kỳ thực tập">
+                      <i class="fas fa-edit"></i> Sửa
+                    </button>
+                    <a th:href="@{'/admin/periods/' + ${period.id} + '/details'}" 
+                       class="btn-sm btn-info"
+                       title="Xem chi tiết">
+                      <i class="fas fa-eye"></i> Chi tiết
+                    </a>
                     <a th:href="@{/admin/statistics}" class="btn-sm btn-primary">
                       <i class="fas fa-chart-bar"></i> Thống kê
                     </a>
@@ -273,7 +294,131 @@
     </main>
   </div>
 
+  <!-- Edit Period Modal -->
+  <div id="editModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2><i class="fas fa-edit"></i> Sửa kỳ thực tập</h2>
+        <button type="button" class="close-btn" onclick="closeEditModal()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <form id="editForm" method="post">
+        <input type="hidden" id="editPeriodId" name="id">
+        
+        <div class="form-group">
+          <label for="editName">Tên kỳ thực tập <span class="required">*</span></label>
+          <input type="text" id="editName" name="name" class="form-control" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editStartDate">Ngày bắt đầu thực tập <span class="required">*</span></label>
+            <input type="date" id="editStartDate" name="startDate" class="form-control" required>
+          </div>
+
+          <div class="form-group">
+            <label for="editEndDate">Ngày kết thúc thực tập <span class="required">*</span></label>
+            <input type="date" id="editEndDate" name="endDate" class="form-control" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editRegistrationStart">Ngày mở đăng ký</label>
+            <input type="date" id="editRegistrationStart" name="registrationStart" class="form-control">
+          </div>
+
+          <div class="form-group">
+            <label for="editRegistrationEnd">Ngày đóng đăng ký</label>
+            <input type="date" id="editRegistrationEnd" name="registrationEnd" class="form-control">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editReportDeadline">Hạn nộp báo cáo</label>
+            <input type="date" id="editReportDeadline" name="reportDeadline" class="form-control">
+          </div>
+
+          <div class="form-group">
+            <label for="editLecturer">Giảng viên phụ trách</label>
+            <select id="editLecturer" name="lecturerId" class="form-control">
+              <option value="">-- Chọn giảng viên --</option>
+              <option th:each="lecturer : ${lecturers}" 
+                      th:value="${lecturer.id}" 
+                      th:text="${lecturer.user.name}">
+                Giảng viên
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="editDescription">Mô tả</label>
+          <textarea id="editDescription" name="description" class="form-control" rows="3"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="editActive" name="active">
+            <span>Kích hoạt kỳ thực tập</span>
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" onclick="closeEditModal()">
+            <i class="fas fa-times"></i> Hủy
+          </button>
+          <button type="submit" class="btn-primary">
+            <i class="fas fa-save"></i> Lưu thay đổi
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script th:src="@{/js/app.js}"></script>
+  <script>
+    function openEditModal(button) {
+      const id = button.getAttribute('data-id');
+      const name = button.getAttribute('data-name');
+      const startDate = button.getAttribute('data-start');
+      const endDate = button.getAttribute('data-end');
+      const regStart = button.getAttribute('data-reg-start');
+      const regEnd = button.getAttribute('data-reg-end');
+      const reportDeadline = button.getAttribute('data-report-deadline');
+      const description = button.getAttribute('data-description');
+      const active = button.getAttribute('data-active');
+      const lecturerId = button.getAttribute('data-lecturer-id');
+      
+      document.getElementById('editPeriodId').value = id;
+      document.getElementById('editName').value = name;
+      document.getElementById('editStartDate').value = startDate;
+      document.getElementById('editEndDate').value = endDate;
+      document.getElementById('editRegistrationStart').value = regStart || '';
+      document.getElementById('editRegistrationEnd').value = regEnd || '';
+      document.getElementById('editReportDeadline').value = reportDeadline || '';
+      document.getElementById('editDescription').value = description || '';
+      document.getElementById('editActive').checked = active === 'true';
+      document.getElementById('editLecturer').value = lecturerId || '';
+      
+      document.getElementById('editForm').action = '/admin/internship-periods/' + id + '/update';
+      document.getElementById('editModal').style.display = 'flex';
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').style.display = 'none';
+    }
+
+    // Close modal when clicking outside
+    window.onclick = function(event) {
+      const modal = document.getElementById('editModal');
+      if (event.target == modal) {
+        closeEditModal();
+      }
+    }
+  </script>
   <style>
     .form-row {
       display: grid;
@@ -386,7 +531,82 @@
         grid-template-columns: 1fr;
       }
     }
+
+    /* Modal Styles */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.5);
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-content {
+      background-color: white;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 600px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      color: var(--text-dark);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 1.5rem;
+      cursor: pointer;
+      color: var(--text-medium);
+      transition: color 0.2s;
+    }
+
+    .close-btn:hover {
+      color: var(--danger-color);
+    }
+
+    .modal-content form {
+      padding: 1.5rem;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 1rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border-color);
+      margin-top: 1.5rem;
+    }
+
+    .btn-warning {
+      background: #f39c12;
+      color: white;
+    }
+
+    .btn-warning:hover {
+      background: #e67e22;
+    }
+
   </style>
 </body>
 </html>
-

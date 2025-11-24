@@ -78,13 +78,13 @@
                 <td>
                   <strong th:text="${student.studentCode}">SV001</strong>
                 </td>
-                <td th:text="${student.user.fullName}">Nguyễn Văn A</td>
+                <td th:text="${student.user.name}">Nguyễn Văn A</td>
                 <td th:text="${student.className ?: 'N/A'}">Lớp</td>
                 <td th:text="${student.phone ?: 'N/A'}">0123456789</td>
                 <td>
                   <span th:if="${student.registrations != null && !student.registrations.isEmpty()}">
                     <span th:each="reg, iterStat : ${student.registrations}" 
-                          th:if="${reg.status == T(org.internshipmanagement.model.InternshipRegistration.Status).APPROVED}">
+                          th:if="${reg.status != null and reg.status.name() == 'APPROVED'}">
                       <span th:text="${reg.company.name}">Công ty</span>
                       <span th:if="${!iterStat.last}">, </span>
                     </span>
@@ -99,7 +99,7 @@
                 <td>
                   <span th:if="${student.registrations != null && !student.registrations.isEmpty()}">
                     <span th:each="reg, iterStat : ${student.registrations}" 
-                          th:if="${reg.status == T(org.internshipmanagement.model.InternshipRegistration.Status).APPROVED}">
+                          th:if="${reg.status != null and reg.status.name() == 'APPROVED'}">
                       <span th:text="${reg.period.name}">Đợt</span>
                       <span th:if="${!iterStat.last}">, </span>
                     </span>
@@ -111,7 +111,7 @@
                 <td>
                   <span th:if="${student.registrations != null && !student.registrations.isEmpty()}">
                     <span th:each="reg : ${student.registrations}" 
-                          th:if="${reg.status == T(org.internshipmanagement.model.InternshipRegistration.Status).APPROVED}">
+                          th:if="${reg.status != null and reg.status.name() == 'APPROVED'}">
                       <span class="badge badge-success">Đã duyệt</span>
                     </span>
                     <span th:if="${student.registrations.stream().filter(r -> r.status == T(org.internshipmanagement.model.InternshipRegistration.Status).APPROVED).count() == 0}">

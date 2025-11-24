@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Chi tiết công ty')}"></head>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <div class="header-content">
+          <h1>Chi tiết công ty</h1>
+          <p class="header-subtitle">
+            <i class="fas fa-building"></i>
+            Xem và chỉnh sửa thông tin công ty
+          </p>
+        </div>
+      </div>
+
+      <div th:if="${success}" class="alert alert-success">
+        <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+      </div>
+      <div th:if="${error}" class="alert alert-error">
+        <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+      </div>
+
+      <!-- Company Detail Form -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2><i class="fas fa-building"></i> Thông tin công ty</h2>
+          <a th:href="@{/admin/companies}" class="btn-secondary">
+            <i class="fas fa-arrow-left"></i> Quay lại
+          </a>
+        </div>
+        <div class="card">
+          <form th:action="@{/admin/companies/{id}/update(id=${company.id})}" method="post" class="form">
+            <input type="hidden" name="id" th:value="${company.id}">
+
+            <!-- Basic Information -->
+            <div class="info-section">
+              <h3><i class="fas fa-info-circle"></i> Thông tin cơ bản</h3>
+              
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="name">Tên công ty <span class="required">*</span></label>
+                  <input type="text" id="name" name="name" th:value="${company.name}" class="form-control" required>
+                </div>
+
+                <div class="form-group">
+                  <label for="industry">Ngành nghề</label>
+                  <input type="text" id="industry" name="industry" th:value="${company.industry}" class="form-control" 
+                         placeholder="Ví dụ: Công nghệ thông tin">
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="email">Email <span class="required">*</span></label>
+                  <input type="email" id="email" name="email" th:value="${company.email}" class="form-control" required>
+                </div>
+
+                <div class="form-group">
+                  <label for="phone">Số điện thoại</label>
+                  <input type="tel" id="phone" name="phone" th:value="${company.phone}" class="form-control" 
+                         placeholder="Ví dụ: 0123456789">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="website">Website</label>
+                <input type="url" id="website" name="website" th:value="${company.website}" class="form-control" 
+                       placeholder="https://example.com">
+              </div>
+
+              <div class="form-group">
+                <label for="address">Địa chỉ</label>
+                <textarea id="address" name="address" class="form-control" rows="2" 
+                          placeholder="Địa chỉ công ty..." th:text="${company.address}"></textarea>
+              </div>
+
+              <div class="form-group">
+                <label for="description">Mô tả</label>
+                <textarea id="description" name="description" class="form-control" rows="4" 
+                          placeholder="Mô tả về công ty..." th:text="${company.description}"></textarea>
+              </div>
+            </div>
+
+            <!-- Contact Person -->
+            <div class="info-section">
+              <h3><i class="fas fa-user-tie"></i> Người liên hệ</h3>
+              
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="contactPerson">Họ tên người liên hệ</label>
+                  <input type="text" id="contactPerson" name="contactPerson" th:value="${company.contactPerson}" class="form-control" 
+                         placeholder="Tên người liên hệ">
+                </div>
+
+                <div class="form-group">
+                  <label for="lecturer">Giảng viên phụ trách</label>
+                  <select id="lecturer" name="lecturer.id" class="form-control" 
+                          th:value="${company.lecturer != null ? company.lecturer.id : ''}">
+                    <option value="">-- Chưa phân công --</option>
+                    <option th:each="lect : ${lecturers}" 
+                            th:value="${lect.id}"
+                            th:selected="${company.lecturer != null && company.lecturer.id == lect.id}"
+                            th:text="${lect.user != null ? (lect.user.name + ' (' + lect.lecturerCode + ')') : lect.lecturerCode}">
+                      Giảng viên
+                    </option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Approval Status -->
+            <div class="info-section">
+              <h3><i class="fas fa-check-circle"></i> Trạng thái phê duyệt</h3>
+              
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="approvalStatus">Trạng thái</label>
+                  <select id="approvalStatus" name="approvalStatus" class="form-control">
+                    <option th:each="status : ${T(org.internshipmanagement.model.Company.ApprovalStatus).values()}"
+                            th:value="${status}"
+                            th:text="${status}"
+                            th:selected="${company.approvalStatus == status}">
+                      Status
+                    </option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label>Ngày tạo</label>
+                  <input type="text" 
+                         th:value="${company.createdAt != null ? #temporals.format(company.createdAt, 'dd/MM/yyyy HH:mm') : 'N/A'}" 
+                         class="form-control" 
+                         readonly>
+                </div>
+              </div>
+
+              <div class="status-badge-display">
+                <span class="badge" 
+                      th:classappend="${company.approvalStatus.name() == 'APPROVED'} ? 'badge-success' : 
+                                      (${company.approvalStatus.name() == 'REJECTED'} ? 'badge-danger' : 'badge-warning')"
+                      th:text="${company.approvalStatus}">
+                  Status
+                </span>
+              </div>
+            </div>
+
+            <!-- User Account Info (if exists) -->
+            <div class="info-section" th:if="${company.user != null}">
+              <h3><i class="fas fa-user"></i> Tài khoản liên kết</h3>
+              <div class="account-info">
+                <div class="info-item">
+                  <label>Email tài khoản:</label>
+                  <span class="info-value" th:text="${company.user.email}">email@example.com</span>
+                </div>
+                <div class="info-item">
+                  <label>Tên hiển thị:</label>
+                  <span class="info-value" th:text="${company.user.name}">Company Name</span>
+                </div>
+                <div class="info-item">
+                  <label>Vai trò:</label>
+                  <span class="badge badge-info" th:text="${company.user.role}">COMPANY</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="info-section" th:if="${company.user == null}">
+              <h3><i class="fas fa-user"></i> Tài khoản liên kết</h3>
+              <div class="empty-account-info">
+                <p class="text-muted">
+                  <i class="fas fa-info-circle"></i> Công ty này chưa có tài khoản đăng nhập trong hệ thống.
+                </p>
+              </div>
+            </div>
+
+            <!-- Statistics -->
+            <!--<div class="info-section">
+              <h3><i class="fas fa-chart-bar"></i> Thống kê</h3>
+              <div class="stats-grid-small">
+                <div class="stat-item">
+                  <div class="stat-icon" style="background: var(--primary-color);">
+                    <i class="fas fa-user-graduate"></i>
+                  </div>
+                  <div class="stat-info">
+                    <h4>0</h4>
+                    <p>Sinh viên đăng ký</p>
+                  </div>
+                </div>
+              </div>
+            </div>-->
+
+            <div class="form-actions">
+              <button type="submit" class="btn-primary">
+                <i class="fas fa-save"></i> Lưu thay đổi
+              </button>
+              <a th:href="@{/admin/companies}" class="btn-secondary">
+                <i class="fas fa-times"></i> Hủy
+              </a>
+              <button type="button" class="btn-danger" style="margin-left: auto;"
+                      onclick="if(confirm('Bạn có chắc muốn xóa công ty này? Hành động này không thể hoàn tác!')) { document.getElementById('deleteForm').submit(); }">
+                <i class="fas fa-trash"></i> Xóa công ty
+              </button>
+            </div>
+          </form>
+
+          <!-- Delete Form (hidden) -->
+          <form id="deleteForm" th:action="@{/admin/companies/{id}/delete(id=${company.id})}" method="post" style="display: none;">
+          </form>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script th:src="@{/js/app.js}"></script>
+
+  <style>
+    .info-section {
+      margin-bottom: 2rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .info-section:last-child {
+      border-bottom: none;
+    }
+
+    .info-section h3 {
+      font-size: 1.1rem;
+      color: var(--primary-color);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .status-badge-display {
+      margin-top: 1rem;
+      padding: 1rem;
+      background: #f8f9fa;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .status-badge-display .badge {
+      font-size: 1rem;
+      padding: 0.5rem 1rem;
+    }
+
+    .account-info {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1rem;
+      padding: 1rem;
+      background: #f8f9fa;
+      border-radius: 8px;
+    }
+
+    .info-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .info-item label {
+      font-weight: 600;
+      color: #6c757d;
+      font-size: 0.9rem;
+    }
+
+    .info-item .info-value {
+      color: var(--text-dark);
+    }
+
+    .empty-account-info {
+      padding: 1rem;
+      background: #f8f9fa;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .stats-grid-small {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+    }
+
+    .stat-item {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem;
+      background: white;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+    }
+
+    .stat-item .stat-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 1.5rem;
+    }
+
+    .stat-item .stat-info h4 {
+      font-size: 1.5rem;
+      margin: 0;
+      color: var(--primary-color);
+    }
+
+    .stat-item .stat-info p {
+      margin: 0;
+      color: var(--text-light);
+      font-size: 0.9rem;
+    }
+  </style>
+</body>
+</html>

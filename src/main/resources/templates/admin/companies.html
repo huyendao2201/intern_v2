@@ -92,71 +92,69 @@
           <p>Chưa có công ty nào trong hệ thống.</p>
         </div>
 
-        <div th:if="${!companies.isEmpty()}" class="registrations-grid">
-          <div th:each="company : ${companies.content}" class="registration-card">
-            <div class="card-header">
-              <div class="student-info">
-                <div class="student-avatar">
-                  <i class="fas fa-building"></i>
-                </div>
-                <div class="student-details">
-                  <h3 th:text="${company.name}">Công ty ABC</h3>
-                  <p class="student-code">
-                    <i class="fas fa-industry"></i>
-                    <span th:text="${company.industry != null ? company.industry : 'Chưa có'}">Ngành</span>
-                  </p>
-                </div>
-              </div>
-              <div class="card-badge" 
-                   th:classappend="${company.approvalStatus.name() == 'APPROVED'} ? 'approved' : 
-                                  (${company.approvalStatus.name() == 'PENDING'} ? 'pending' : 'rejected')">
-                <i class="fas" 
-                   th:classappend="${company.approvalStatus.name() == 'APPROVED'} ? 'fa-check-circle' : 
-                                  (${company.approvalStatus.name() == 'PENDING'} ? 'fa-clock' : 'fa-times-circle')"></i>
-                <span th:text="${company.approvalStatus.name() == 'APPROVED'} ? 'Đã duyệt' : 
-                              (${company.approvalStatus.name() == 'PENDING'} ? 'Chờ duyệt' : 'Từ chối')">Trạng thái</span>
-              </div>
-            </div>
-
-            <div class="card-body">
-              <div class="info-row" th:if="${company.email != null}">
-                <i class="fas fa-envelope"></i>
-                <span th:text="${company.email}">email@example.com</span>
-              </div>
-              
-              <div class="info-row" th:if="${company.phone != null}">
-                <i class="fas fa-phone"></i>
-                <span th:text="${company.phone}">Số điện thoại</span>
-              </div>
-
-              <div class="info-row" th:if="${company.address != null}">
-                <i class="fas fa-map-marker-alt"></i>
-                <span th:text="${company.address}">Địa chỉ</span>
-              </div>
-
-              <div class="info-row" th:if="${company.contactPerson != null}">
-                <i class="fas fa-user"></i>
-                <span>Người liên hệ: <strong th:text="${company.contactPerson}">Tên</strong></span>
-              </div>
-
-              <div class="info-row">
-                <i class="fas fa-user-tie"></i>
-                <span th:if="${company.lecturer != null}" 
-                      th:text="${company.lecturer.user.name + ' (' + company.lecturer.lecturerCode + ')'}">
-                  Giảng viên
-                </span>
-                <span th:if="${company.lecturer == null}" class="text-muted">
-                  <i class="fas fa-minus-circle"></i> Chưa phân công
-                </span>
-              </div>
-            </div>
-
-            <div class="card-footer">
-              <a th:href="@{/admin/companies/{id}(id=${company.id})}" class="btn-approve">
-                <i class="fas fa-eye"></i> Xem chi tiết
-              </a>
-            </div>
-          </div>
+        <div th:if="${!companies.isEmpty()}" class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tên công ty</th>
+                <th>Ngành</th>
+                <th>Email</th>
+                <th>Số điện thoại</th>
+                <th>Địa chỉ</th>
+                <th>Giảng viên phụ trách</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="company : ${companies.content}">
+                <td>
+                  <strong th:text="${company.name}">Công ty ABC</strong>
+                </td>
+                <td>
+                  <span th:if="${company.industry != null}" th:text="${company.industry}">Ngành</span>
+                  <span th:if="${company.industry == null}" class="text-muted">Chưa có</span>
+                </td>
+                <td>
+                  <span th:if="${company.email != null}" th:text="${company.email}">email</span>
+                  <span th:if="${company.email == null}" class="text-muted">Chưa có</span>
+                </td>
+                <td>
+                  <span th:if="${company.phone != null}" th:text="${company.phone}">Phone</span>
+                  <span th:if="${company.phone == null}" class="text-muted">Chưa có</span>
+                </td>
+                <td>
+                  <span th:if="${company.address != null}" th:text="${company.address}">Địa chỉ</span>
+                  <span th:if="${company.address == null}" class="text-muted">Chưa có</span>
+                </td>
+                <td>
+                  <span th:if="${company.lecturer != null and company.lecturer.user != null}" 
+                        th:text="${company.lecturer.user.name + ' (' + company.lecturer.lecturerCode + ')'}">
+                    Giảng viên
+                  </span>
+                  <span th:if="${company.lecturer == null or company.lecturer.user == null}" class="text-muted">Chưa phân công</span>
+                </td>
+                <td>
+                  <span class="badge"
+                        th:classappend="${company.approvalStatus.name() == 'APPROVED'} ? 'badge-success' : 
+                                       (${company.approvalStatus.name() == 'PENDING'} ? 'badge-warning' : 'badge-danger')"
+                        th:text="${company.approvalStatus.name() == 'APPROVED'} ? 'Đã duyệt' : 
+                                 (${company.approvalStatus.name() == 'PENDING'} ? 'Chờ duyệt' : 'Từ chối')">
+                    Status
+                  </span>
+                </td>
+                <td>
+                  <div class="action-buttons">
+                    <a th:href="@{/admin/companies/{id}(id=${company.id})}" 
+                       class="btn-sm btn-info"
+                       title="Xem chi tiết">
+                      <i class="fas fa-eye"></i> Chi tiết
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
         <!-- Pagination -->

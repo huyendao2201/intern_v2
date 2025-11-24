@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head('Duyệt đăng ký thực tập')}"></head>
+<body class="dashboard-body">
+  <div class="dashboard-container">
+    <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+    
+    <main class="dashboard-main">
+      <div class="dashboard-header">
+        <h1><i class="fas fa-clipboard-check"></i> Duyệt đăng ký thực tập</h1>
+      </div>
+
+      <!-- Success/Error Messages -->
+      <div th:if="${success}">
+        <div th:replace="~{fragments/ux-components :: success-message(${success})}"></div>
+      </div>
+      <div th:if="${error}">
+        <div th:replace="~{fragments/ux-components :: error-message(${error})}"></div>
+      </div>
+
+      <!-- Filter Section -->
+      <div class="filter-card">
+        <h3><i class="fas fa-filter"></i> Bộ lọc</h3>
+        <form method="get" th:action="@{/admin/registrations}" class="filter-form">
+          <div class="filter-grid">
+            <div class="filter-group">
+              <label for="keyword">
+                <i class="fas fa-search"></i> Tìm kiếm
+              </label>
+              <input type="text" id="keyword" name="keyword" 
+                     th:value="${keyword}" 
+                     placeholder="Tên sinh viên, công ty...">
+            </div>
+
+            <div class="filter-group">
+              <label for="periodId">
+                <i class="fas fa-calendar-alt"></i> Đợt thực tập
+              </label>
+              <select id="periodId" name="periodId">
+                <option value="">Tất cả</option>
+                <option th:each="p : ${periods}" 
+                        th:value="${p.id}" 
+                        th:text="${p.name}"
+                        th:selected="${periodId != null && periodId == p.id}">
+                  Period
+                </option>
+              </select>
+            </div>
+
+            <div class="filter-group">
+              <label for="status">
+                <i class="fas fa-info-circle"></i> Trạng thái
+              </label>
+              <select id="status" name="status">
+                <option value="">Tất cả</option>
+                <option value="PENDING" th:selected="${status == 'PENDING'}">Chờ duyệt</option>
+                <option value="APPROVED" th:selected="${status == 'APPROVED'}">Đã duyệt</option>
+                <option value="REJECTED" th:selected="${status == 'REJECTED'}">Từ chối</option>
+              </select>
+            </div>
+
+            <div class="filter-actions">
+              <button type="submit" class="btn-primary">
+                <i class="fas fa-search"></i> Tìm kiếm
+              </button>
+              <a th:href="@{/admin/registrations}" class="btn-secondary">
+                <i class="fas fa-redo"></i> Làm mới
+              </a>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Registrations Table -->
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2><i class="fas fa-list"></i> Danh sách đăng ký</h2>
+          <div class="stats-badge">
+            <span th:text="${registrations.totalElements}">0</span> đăng ký
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>MSSV</th>
+                <th>Sinh viên</th>
+                <th>Lớp</th>
+                <th>Công ty</th>
+                <th>Đợt thực tập</th>
+                <th>Ngày đăng ký</th>
+                <th>Trạng thái</th>
+                <th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:if="${registrations.isEmpty()}">
+                <td colspan="8" style="text-align: center; padding: 2rem; color: var(--text-light);">
+                  <i class="fas fa-inbox" style="font-size: 3rem; opacity: 0.3; display: block; margin-bottom: 1rem;"></i>
+                  Không có đăng ký nào
+                </td>
+              </tr>
+              <tr th:each="reg : ${registrations}">
+                <td th:text="${reg.student.studentId}">MSSV</td>
+                <td>
+                  <div class="student-info">
+                    <strong th:text="${reg.student.user.name}">Tên sinh viên</strong>
+                    <small th:text="${reg.student.user.email}">email@example.com</small>
+                  </div>
+                </td>
+                <td th:text="${reg.student.className}">Lớp</td>
+                <td th:text="${reg.company.name}">Công ty</td>
+                <td th:text="${reg.period.name}">Đợt</td>
+                <td th:text="${reg.registrationDate != null ? #temporals.format(reg.registrationDate, 'dd/MM/yyyy') : 'N/A'}">01/01/2024</td>
+                <td>
+                  <span class="badge" 
+                        th:classappend="${reg.status.name() == 'APPROVED' ? 'badge-success' : 
+                                        reg.status.name() == 'PENDING' ? 'badge-warning' : 'badge-danger'}"
+                        th:text="${reg.status.name() == 'APPROVED' ? 'Đã duyệt' : 
+                                 reg.status.name() == 'PENDING' ? 'Chờ duyệt' : 'Từ chối'}">
+                    Status
+                  </span>
+                </td>
+                <td>
+                  <div class="action-buttons">
+                    <a th:href="@{'/admin/registrations/detail/' + ${reg.id}}" 
+                       class="btn-sm btn-info"
+                       title="Xem chi tiết">
+                      <i class="fas fa-eye"></i>
+                    </a>
+                    <button th:if="${reg.status.name() == 'PENDING'}"
+                            class="btn-sm btn-success" 
+                            th:onclick="'approveRegistration(' + ${reg.id} + ')'"
+                            title="Phê duyệt">
+                      <i class="fas fa-check"></i>
+                    </button>
+                    <button th:if="${reg.status.name() == 'PENDING'}"
+                            class="btn-sm btn-danger" 
+                            th:onclick="'rejectRegistration(' + ${reg.id} + ')'"
+                            title="Từ chối">
+                      <i class="fas fa-times"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div th:if="${registrations.totalPages > 1}" class="pagination-wrapper">
+          <div class="pagination">
+            <a th:if="${registrations.hasPrevious()}" 
+               th:href="@{/admin/registrations(page=${registrations.number - 1}, size=${registrations.size}, keyword=${keyword}, periodId=${periodId}, status=${status})}" 
+               class="page-link">
+              <i class="fas fa-chevron-left"></i> Trước
+            </a>
+            
+            <div class="page-info">
+              Trang <strong th:text="${registrations.number + 1}">1</strong> / 
+              <strong th:text="${registrations.totalPages}">1</strong>
+              <span class="page-total">(<span th:text="${registrations.totalElements}">0</span> kết quả)</span>
+            </div>
+            
+            <a th:if="${registrations.hasNext()}" 
+               th:href="@{/admin/registrations(page=${registrations.number + 1}, size=${registrations.size}, keyword=${keyword}, periodId=${periodId}, status=${status})}" 
+               class="page-link">
+              Sau <i class="fas fa-chevron-right"></i>
+            </a>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Confirm Dialog & Toast -->
+  <div th:replace="~{fragments/ux-components :: confirm-dialog}"></div>
+  <div th:replace="~{fragments/ux-components :: toast-container}"></div>
+
+  <script th:src="@{/js/app.js}"></script>
+  <script>
+    function approveRegistration(id) {
+      showConfirmDialog(
+        'Phê duyệt đăng ký',
+        'Bạn có chắc chắn muốn phê duyệt đăng ký này?',
+        function() {
+          const form = document.createElement('form');
+          form.method = 'POST';
+          form.action = `/admin/registrations/${id}/approve`;
+          document.body.appendChild(form);
+          form.submit();
+        }
+      );
+    }
+
+    function rejectRegistration(id) {
+      showConfirmDialog(
+        'Từ chối đăng ký',
+        'Bạn có chắc chắn muốn từ chối đăng ký này?',
+        function() {
+          const form = document.createElement('form');
+          form.method = 'POST';
+          form.action = `/admin/registrations/${id}/reject`;
+          document.body.appendChild(form);
+          form.submit();
+        }
+      );
+    }
+  </script>
+
+  <style>
+    .stats-badge {
+      background: linear-gradient(135deg, var(--primary-color), #667eea);
+      color: white;
+      padding: 0.5rem 1.5rem;
+      border-radius: 20px;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .student-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .student-info strong {
+      color: var(--text-dark);
+    }
+
+    .student-info small {
+      color: var(--text-light);
+      font-size: 0.85rem;
+    }
+  </style>
+</body>
+</html>

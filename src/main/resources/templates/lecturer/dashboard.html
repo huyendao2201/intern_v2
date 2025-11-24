@@ -9,7 +9,7 @@
       <div class="dashboard-header">
         <h1>Dashboard</h1>
         <div class="user-info">
-          <span th:text="${lecturer.user?.fullName ?: 'Giảng viên'}">Tên giảng viên</span>
+          <span th:text="${lecturer.user != null ? lecturer.user.name : 'Giảng viên'}">Tên giảng viên</span>
           <a th:href="@{/logout}" class="btn-logout">
             <i class="fas fa-right-from-bracket"></i> Đăng xuất
           </a>
@@ -72,7 +72,7 @@
               </tr>
               <tr th:each="student : ${students}">
                 <td th:text="${student.studentCode}">SV001</td>
-                <td th:text="${student.user?.fullName ?: 'N/A'}">Nguyễn Văn A</td>
+                <td th:text="${student.user != null ? student.user.name : 'N/A'}">Nguyễn Văn A</td>
                 <td th:text="${student.user?.email ?: 'N/A'}">email@example.com</td>
                 <td th:text="${studentCompanyMap[student.id]?.name ?: 'Chưa có'}">Công ty ABC</td>
                 <td th:text="${studentPeriodMap[student.id]?.name ?: 'Chưa có'}">Đợt thực tập</td>
